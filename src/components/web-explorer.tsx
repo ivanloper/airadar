@@ -20,10 +20,13 @@ export function WebExplorer({
   data,
   timeZone,
   generatedAt,
+  feed = "web",
 }: {
   data: { rows: WebRow[]; sourceList: { key: string; name: string }[] };
   timeZone: string;
   generatedAt: string;
+  /** Carpeta de los JSON de periodos largos: web, reddit o youtube. */
+  feed?: string;
 }) {
   const { sp, set } = useUrlState();
   const now = useNow(generatedAt);
@@ -40,7 +43,7 @@ export function WebExplorer({
     let cancelled = false;
     setLoading(true);
     setLoadError(false);
-    fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/datos/web/${period}.json`)
+    fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/datos/${feed}/${period}.json`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: { rows: WebRow[] }) => !cancelled && setExtra((e) => ({ ...e, [period]: d.rows })))
       .catch(() => !cancelled && setLoadError(true))
@@ -48,7 +51,7 @@ export function WebExplorer({
     return () => {
       cancelled = true;
     };
-  }, [isLong, period, extra]);
+  }, [isLong, period, extra, feed]);
   const sourceRows = isLong ? (extra[period as LongPeriod] ?? data.rows) : data.rows;
   const source = sp.get("source") ?? "";
   const category = sp.get("category") ?? "";
@@ -132,10 +135,16 @@ export function WebExplorer({
                 <span>{hostOf(s.url)}</span>
                 {s.published ? <RelTime date={s.published} prefix="publicado " timeZone={timeZone} /> : <RelTime date={s.observed} prefix="detectado " timeZone={timeZone} />}
                 {s.cat && <CategoryText category={s.cat} />}
-                {s.points !== null && (
+                {s.views != null && s.views > 0 ? (
                   <span className="num">
-                    {s.points} puntos, {s.comments ?? 0} comentarios
+                    {formatNumber(s.views)} visualizaciones{s.points ? `, ${formatNumber(s.points)} me gusta` : ""}
                   </span>
+                ) : (
+                  s.points !== null && (
+                    <span className="num">
+                      {formatNumber(s.points)} puntos, {s.comments ?? 0} comentarios
+                    </span>
+                  )
                 )}
                 {s.plats.length > 1 && <span className="text-amber">también en {s.plats.filter((x) => x !== s.platform).map((x) => PLATFORM_LABELS[x] ?? x).join(", ")}</span>}
                 <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="underline decoration-line underline-offset-2">

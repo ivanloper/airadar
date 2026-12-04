@@ -135,7 +135,11 @@ export function buildAnalysisInput({ trend: t, repo, audit, evidence }: Ctx) {
           creado: repo.createdAtGh.toISOString().slice(0, 10),
           ultimo_push: repo.pushedAt?.toISOString().slice(0, 10) ?? null,
           ultima_release: repo.latestReleaseTag,
-          crecimiento: velocityText({ velocity: t.velocity, velocityBasis: t.velocityBasis as never }),
+          crecimiento: velocityText({
+            velocity: t.velocity,
+            velocityBasis: t.velocityBasis as never,
+            velocityNote: (t.breakdown as { velocityNote?: string | null }).velocityNote,
+          }),
           funciona_con: repo.compat.map((k) => COMPAT_BY_KEY[k]?.label ?? k),
           auditoria: audit
             ? {

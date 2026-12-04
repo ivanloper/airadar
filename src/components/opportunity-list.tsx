@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import type { OpportunityRow } from "@/lib/datasets";
 import { CATEGORY_HYPOTHESES } from "@/lib/opportunity";
+import { isCrossSignal } from "@/lib/scoring";
 import { STAGES } from "@/lib/scoring";
 import { CATEGORIES, type Category } from "@/lib/taxonomy";
 import { formatNumber } from "@/lib/text";
@@ -16,7 +17,8 @@ import { useUrlState } from "./url-state";
 
 const LEVEL: Record<string, string> = { bajo: "baja", medio: "media", alto: "alta" };
 
-function velocityText(v: number | null, basis: string) {
+function velocityText(v: number | null, basis: string, note?: string | null) {
+  if (note) return note;
   if (v === null) return null;
   if (basis === "measured") return `${v >= 0 ? "+" : ""}${formatNumber(v)} estrellas/día medidas`;
   if (basis === "since_creation") return `media de ${formatNumber(v)} estrellas/día desde su creación (sin validar)`;
@@ -45,7 +47,7 @@ export function OpportunityList({ rows }: { rows: OpportunityRow[] }) {
         <ol className="space-y-3">
           {list.map((t, i) => {
             const h = CATEGORY_HYPOTHESES[(t.cat in CATEGORY_HYPOTHESES ? t.cat : "other") as Category];
-            const vel = velocityText(t.velocity, t.velocityBasis);
+            const vel = velocityText(t.velocity, t.velocityBasis, t.velocityNote);
             return (
               <li key={t.slug} className="rounded-xl border border-line bg-surface">
                 <details className="group">
@@ -65,6 +67,7 @@ export function OpportunityList({ rows }: { rows: OpportunityRow[] }) {
                           {t.kind === "repository" && <TrustBadge trust={t.trust} quality={t.quality} />}
                           <CategoryText category={t.cat} />
                           <PlatformList platforms={t.plats} />
+                          {isCrossSignal(t.plats) && <span className="text-amber">señal cruzada</span>}
                           <ConfidenceText value={t.conf} />
                         </span>
                         {t.compat.length > 0 && (

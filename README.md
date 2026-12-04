@@ -14,6 +14,7 @@ Detectar → Normalizar → Relacionar → Puntuar → Auditar → Priorizar →
 - **Funciona con**: los harnesses y agentes de código (Claude Code, Codex, Cursor, Gemini CLI, Copilot, Windsurf, OpenCode, Cline…), los modelos (Claude, GPT, Gemini, Llama, Qwen, DeepSeek…), los runtimes (Ollama, vLLM, LM Studio…) y los protocolos (MCP, A2A) se detectan en los topics, la descripción y el README. Se muestran con sus logos ([Simple Icons](https://simpleicons.org), CC0; las marcas pertenecen a sus titulares).
 - **Confianza y calidad** de cada repositorio (ver más abajo).
 - **Web y lanzamientos**: blogs oficiales, Product Hunt, arXiv, SEO y Hacker News, agrupados con los repositorios cuando hablan de lo mismo.
+- **Reddit y YouTube** (opcionales): debates de comunidades y vídeos o tutoriales. Si enlazan un repositorio o repiten el mismo anuncio, se agrupan en la misma tendencia. Hace falta `REDDIT_CLIENT_ID` + `REDDIT_CLIENT_SECRET`, o `YOUTUBE_API_KEY`.
 - **Oportunidades**: qué merece la pena probar, aprender o convertir en producto, con hipótesis y los datos que faltan.
 - **Publicación** con revisión editorial e historial de cambios (solo en el modo servidor).
 
@@ -78,7 +79,9 @@ En el modo servidor: `npm run build`, después `node .next/standalone/server.js`
 | GitHub Actions + Pages | Repos públicos: minutos ilimitados; Pages hasta 1 GB | Gratis |
 | Supabase (modo servidor) | Plan gratuito de 500 MB | Pro: 25 $/mes |
 | Gemini API (opcional) | Plan gratuito: cuota diaria por modelo (p. ej. 20 peticiones/día en flash; más en flash-lite). ~1.500 tokens por análisis | Gratis o pago por token |
-| X / Reddit / YouTube (Fase 3) | X requiere plan de pago; YouTube, 10.000 unidades/día | Variable |
+| Reddit (opcional) | OAuth de aplicación, 100 req/min en uso no comercial | Gratis |
+| YouTube (opcional) | Data API v3: 10.000 unidades/día; una búsqueda = 100 | Gratis |
+| X | La API de lectura requiere un plan de pago | De pago |
 
 Una ejecución consume unas 36 búsquedas, alrededor de 40 consultas GraphQL de refresco, unas 40 de auditoría y 1 a 3 peticiones por feed.
 

@@ -270,7 +270,21 @@ export async function persistSignals(
           excerpt: sql`excluded.excerpt`,
           contentHash: sql`excluded.content_hash`,
           metrics: sql`case when excluded.metrics = '{}'::jsonb then ${signals.metrics} else excluded.metrics end`,
-          metricsObservedAt: sql`coalesce(excluded.metrics_observed_at, ${signals.metricsObservedAt})`,
+          metricsObservedAt: sql`case when excluded.metrics = '{}'::jsonb then ${signals.metricsObservedAt} else coalesce(excluded.metrics_observed_at, ${signals.metricsObservedAt}) end`,
+          prevMetrics: sql`case
+            when excluded.metrics <> '{}'::jsonb
+             and excluded.metrics <> ${signals.metrics}
+             and ${signals.metrics} <> '{}'::jsonb
+             and ${signals.metricsObservedAt} is not null
+             and ${signals.metricsObservedAt} <= excluded.last_observed_at - interval '20 hours'
+            then ${signals.metrics} else ${signals.prevMetrics} end`,
+          prevMetricsAt: sql`case
+            when excluded.metrics <> '{}'::jsonb
+             and excluded.metrics <> ${signals.metrics}
+             and ${signals.metrics} <> '{}'::jsonb
+             and ${signals.metricsObservedAt} is not null
+             and ${signals.metricsObservedAt} <= excluded.last_observed_at - interval '20 hours'
+            then ${signals.metricsObservedAt} else ${signals.prevMetricsAt} end`,
           lastObservedAt: sql`excluded.last_observed_at`,
           linkedRepo: sql`coalesce(excluded.linked_repo, ${signals.linkedRepo})`,
           repoId: sql`coalesce(excluded.repo_id, ${signals.repoId})`,

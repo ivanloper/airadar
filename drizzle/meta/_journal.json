@@ -29,6 +29,13 @@
       "when": 1792650273215,
       "tag": "0003_ai_analysis",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1764874800000,
+      "tag": "0004_signal_metric_history",
+      "breakpoints": true
     }
   ]
 }

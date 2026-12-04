@@ -64,7 +64,11 @@ export default async function TrendPage({ params }: { params: Params }) {
     weights?: Record<FactorKey, number>;
     missing?: string[];
   };
-  const vel = velocityShort({ velocity: t.velocity, velocityBasis: t.velocityBasis as never });
+  const vel = velocityShort({
+    velocity: t.velocity,
+    velocityBasis: t.velocityBasis as never,
+    velocityNote: (t.breakdown as { velocityNote?: string | null }).velocityNote,
+  });
   const compatGroups = (repo?.compat ?? []).reduce<Record<string, string[]>>((acc, k) => {
     const kind = COMPAT_BY_KEY[k]?.kind ?? "framework";
     (acc[kind] ??= []).push(k);

@@ -14,7 +14,7 @@ import { runPipeline } from "@/pipeline/run";
 import { createObjectStore } from "@/storage";
 
 async function historicalSourceKeys(db: ReturnType<typeof getDb>) {
-  const rows = await db.select({ key: sources.key }).from(sources).where(inArray(sources.kind, ["rss", "hackernews"]));
+  const rows = await db.select({ key: sources.key }).from(sources).where(inArray(sources.kind, ["rss", "hackernews", "reddit", "youtube"]));
   return rows.map((r) => r.key);
 }
 
@@ -31,7 +31,7 @@ async function main() {
   const db = getDb();
   await seedSources(db);
   const log = (msg: string) => console.log(`[${new Date().toISOString()}] ${msg}`);
-  if (backfillDays) log(`Recarga histórica de ${backfillDays} días (RSS y Hacker News).`);
+  if (backfillDays) log(`Recarga histórica de ${backfillDays} días (RSS, Hacker News, Reddit y YouTube).`);
   const report = await runPipeline({
     db,
     config,

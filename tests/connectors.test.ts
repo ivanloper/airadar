@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { hnHitToSignal } from "@/connectors/hackernews";
+import { redditPostToSignal } from "@/connectors/reddit";
+import { youtubeVideoToSignal } from "@/connectors/youtube";
 import { fetchWithRetry, HttpError } from "@/connectors/http";
 import { feedItemsToSignals, parseFeed } from "@/connectors/rss";
 
@@ -70,6 +72,65 @@ describe("Hacker News", () => {
   });
   it("descarta temas fuera del radar", () => {
     expect(hnHitToSignal({ ...hit, title: "The history of the bicycle", url: "https://e.com/bike" }, {})).toBeNull();
+  });
+});
+
+describe("Reddit y YouTube", () => {
+  const post = {
+    id: "abc",
+    title: "Show: MCP server for Postgres",
+    selftext: "Código en https://github.com/Acme/pg-mcp",
+    url: "https://github.com/Acme/pg-mcp",
+    permalink: "/r/LocalLLaMA/comments/abc/show/",
+    author: "ada",
+    score: 80,
+    num_comments: 12,
+    created_utc: now.getTime() / 1000 - 3600,
+    over_18: false,
+  };
+  it("convierte un post en señal y enlaza el repositorio", () => {
+    expect(redditPostToSignal(post, {}, now)).toMatchObject({
+      externalId: "rd:abc",
+      repoFullName: "acme/pg-mcp",
+      kind: "discussion",
+      metrics: { points: 80, comments: 12 },
+      discussionUrl: "https://www.reddit.com/r/LocalLLaMA/comments/abc/show/",
+    });
+  });
+  it("descarta contenido adulto, temas ajenos y posts por debajo del mínimo", () => {
+    expect(redditPostToSignal({ ...post, title: "nsfw pose pack", selftext: "", url: "https://example.com/x" }, {}, now)).toBeNull();
+    expect(redditPostToSignal({ ...post, title: "The history of the bicycle", selftext: "", url: "https://example.com/bike" }, {}, now)).toBeNull();
+    expect(redditPostToSignal({ ...post, score: 2 }, { minScore: 15 }, now)).toBeNull();
+  });
+  it("convierte un vídeo y guarda visualizaciones", () => {
+    expect(
+      youtubeVideoToSignal(
+        {
+          id: "v1",
+          snippet: {
+            title: "Claude Code tutorial: MCP server",
+            description: "Repo https://github.com/acme/pg-mcp",
+            channelTitle: "Ada",
+            publishedAt: "2026-10-21T10:00:00Z",
+          },
+          statistics: { viewCount: "12000", likeCount: "400", commentCount: "30" },
+        },
+        {},
+      ),
+    ).toMatchObject({
+      externalId: "yt:v1",
+      repoFullName: "acme/pg-mcp",
+      url: "https://github.com/acme/pg-mcp",
+      metrics: { views: 12000, points: 400, comments: 30 },
+    });
+  });
+  it("descarta vídeos con pocas visualizaciones", () => {
+    expect(
+      youtubeVideoToSignal(
+        { id: "v2", snippet: { title: "local LLM", description: "" }, statistics: { viewCount: "10" } },
+        { minViews: 100 },
+      ),
+    ).toBeNull();
   });
 });
 

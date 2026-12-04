@@ -51,7 +51,7 @@ export interface PipelineReport {
 }
 
 /** Las fuentes que alimentan enlaces a repos se ejecutan antes que GitHub. */
-const KIND_ORDER: Record<string, number> = { rss: 0, hackernews: 1, github: 2 };
+const KIND_ORDER: Record<string, number> = { rss: 0, hackernews: 1, reddit: 1, youtube: 1, github: 2 };
 
 const LOCK_KEY = "pipeline.lock";
 const LOCK_TTL_MINUTES = 30;

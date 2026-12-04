@@ -20,7 +20,7 @@ export default async function OpportunitiesPage() {
     <>
       <PageHeader
         title="Oportunidades"
-        intro="Qué probar, aprender o convertir en producto."
+        intro="Qué probar, aprender o convertir en producto. Si la misma pieza está en una fuente primaria y en la conversación, sube en la lista."
         help={
           <InfoTip label="Cómo se ordenan">
             Por puntuación ajustada por confianza y fiabilidad del repositorio. Son hipótesis con evidencias, no predicciones: cada ficha indica qué datos faltan.
