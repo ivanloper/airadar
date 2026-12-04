@@ -7,6 +7,7 @@ import { experiments, trendAnalyses, trends } from "@/db/schema";
 import { guardDashboard, isAdmin } from "@/lib/auth";
 import { getSetting } from "@/lib/settings";
 import { DIGEST_SETTING, type StoredDigest } from "@/pipeline/digest";
+import { REPORT_SETTING, type StoredReport } from "@/pipeline/report";
 import { EXPERIMENT_STATUSES, type ExperimentStatus } from "@/pipeline/experiments";
 import { parseAnalysis, VERDICTS } from "@/pipeline/analyze";
 import { loadProfile } from "@/profile";
@@ -23,9 +24,10 @@ export default async function LabPage() {
   const { db } = appContext();
   if (!db) return <NoDatabase />;
   const admin = await isAdmin();
-  const [profile, digest, rows] = await Promise.all([
+  const [profile, digest, report, rows] = await Promise.all([
     loadProfile(db),
     getSetting<StoredDigest>(db, DIGEST_SETTING),
+    getSetting<StoredReport>(db, REPORT_SETTING),
     db
       .select({ e: experiments, title: trends.title, slug: trends.slug, score: trends.score, analysis: trendAnalyses.data })
       .from(experiments)
@@ -41,6 +43,11 @@ export default async function LabPage() {
         intro="Experimentos que merecen una prueba corta. Aquí no se ejecuta nada: se anota la hipótesis y, si hay panel de administración, la decisión."
       />
       <div className="space-y-6">
+        {report?.text && (
+          <Section title="Informe" id="informe">
+            <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink-2">{report.text}</pre>
+          </Section>
+        )}
         {digest?.text && (
           <Section title={`Resumen del ${digest.date}`} id="digest">
             <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink-2">{digest.text}</pre>

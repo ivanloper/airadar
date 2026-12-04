@@ -50,7 +50,7 @@ El análisis tiene en cuenta el perfil de `src/profile.ts` (rol, prioridades, he
 
 ## Puntuación (0–100)
 
-Utilidad 25, novedad 20, potencial 20, adopción 15, madurez 10 y relevancia 10. Es determinista y reproducible, y cada factor lleva su evidencia: si falta un dato, se usa un valor provisional y baja la confianza. Los pesos se pueden configurar en `settings` (`scoring.weights`).
+Utilidad 25, novedad 20, potencial 20, adopción 15, madurez 10 y relevancia 10. Es determinista y reproducible, y cada factor lleva su evidencia: si falta un dato, se usa un valor provisional y baja la confianza. Los pesos se pueden configurar en `settings` (`scoring.weights`). Cuando hay al menos 8 decisiones del laboratorio, con alguna prueba hecha y alguna descartada, cada factor se mueve como mucho 2 puntos hacia lo que distinguió lo que sí se llevó a cabo.
 
 ## Dos modos de despliegue
 
