@@ -11,6 +11,7 @@ export const NAV = [
   { href: "/youtube", label: "YouTube" },
   { href: "/web", label: "Web y lanzamientos" },
   { href: "/oportunidades", label: "Oportunidades" },
+  { href: "/laboratorio", label: "Laboratorio" },
   { href: "/historico", label: "Histórico" },
   { href: "/fuentes", label: "Fuentes" },
 ];

@@ -270,6 +270,17 @@ export const trendAnalyses = pgTable(
   (t) => [index("trend_analyses_created_idx").on(t.createdAt)],
 );
 
+/** Experimento propuesto a partir de un análisis. No implica que se haya ejecutado. */
+export const experiments = pgTable("experiments", {
+  trendId: integer("trend_id")
+    .primaryKey()
+    .references(() => trends.id, { onDelete: "cascade" }),
+  hypothesis: text("hypothesis").notNull(),
+  status: text("status").notNull().default("propuesto"), // propuesto | autorizado | hecho | descartado
+  note: text("note").notNull().default(""),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
 /** Registro de consumo de IA (para el límite diario de tokens). */
 export const aiUsage = pgTable(
   "ai_usage",

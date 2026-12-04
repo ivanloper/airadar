@@ -61,7 +61,8 @@ Cada cambio va en una rama, con commit y PR. Al fusionar con `main` se vuelve a 
 - **Activar la IA en la web publicada**: crear el secreto `GEMINI_API_KEY` en *Settings → Secrets and variables → Actions*. Opcional: `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`.
 - **Activar conectores nuevos en la web publicada** (opcionales): secretos `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` y `YOUTUBE_API_KEY` en *Settings → Secrets and variables → Actions*. Sin ellos, Reddit y YouTube se omiten y el resto sigue igual.
 - **X**: la API de lectura es de pago; el conector sigue sin implementar.
-- **Fase 4**: evaluar la calidad de las recomendaciones con lo que publique la Fase 3, ajustar los pesos con resultados observados, exportar informes y mejorar la observabilidad.
+- **Perfil, laboratorio y resumen del viernes**: el análisis de Gemini tiene en cuenta el perfil (`src/profile.ts`, o el guardado en administración). La cola de `/laboratorio` anota experimentos sin ejecutarlos. Los viernes por la mañana se guarda un resumen y, si hay bot, se envía por Telegram.
+- **Fase 4**: evaluar la calidad de las recomendaciones con decisiones reales (autorizado, hecho, descartado), ajustar los pesos, exportar informes y mejorar la observabilidad. Sin ejecución automática de pruebas.
 - **Conocido**:
   - la clasificación por palabras clave falla en algunos casos límite (la IA la complementa);
   - la auditoría de repositorios avanza unos 60–80 repos por ejecución;

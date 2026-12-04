@@ -44,6 +44,19 @@ export function periodRange(period: AnyPeriod, now: Date, timeZone: string): { s
   return { start: new Date(start.getTime()), end: new Date(now.getTime()) };
 }
 
+/** Viernes por la mañana en la zona indicada: de 06:00 a 13:59. */
+export function isWeeklyDigestSlot(now: Date, timeZone: string) {
+  const local = new TZDate(now.getTime(), timeZone);
+  return local.getDay() === 5 && local.getHours() >= 6 && local.getHours() < 14;
+}
+
+export function localDateKey(now: Date, timeZone: string) {
+  const local = new TZDate(now.getTime(), timeZone);
+  const month = String(local.getMonth() + 1).padStart(2, "0");
+  const day = String(local.getDate()).padStart(2, "0");
+  return `${local.getFullYear()}-${month}-${day}`;
+}
+
 export function daysBetween(a: Date, b: Date) {
   return Math.abs(b.getTime() - a.getTime()) / 86_400_000;
 }

@@ -26,6 +26,27 @@ export function formatAlert(t: { title: string; score: number; summary: string; 
   ].join("\n");
 }
 
+export async function postTelegram(
+  config: Pick<AppConfig, "TELEGRAM_BOT_TOKEN" | "TELEGRAM_CHAT_ID">,
+  text: string,
+  fetchImpl: typeof fetch,
+  parseMode?: "HTML",
+) {
+  if (!config.TELEGRAM_BOT_TOKEN || !config.TELEGRAM_CHAT_ID) return;
+  await fetchWithRetry(`https://api.telegram.org/bot${config.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      chat_id: config.TELEGRAM_CHAT_ID,
+      text,
+      ...(parseMode ? { parse_mode: parseMode } : {}),
+      disable_web_page_preview: true,
+    }),
+    fetchImpl,
+    retries: 1,
+  });
+}
+
 export async function sendAlerts(db: Db, config: AppConfig, now: Date, fetchImpl: typeof fetch = fetch, log: (m: string) => void = () => {}) {
   if (!config.TELEGRAM_BOT_TOKEN || !config.TELEGRAM_CHAT_ID) return { sent: 0 };
   const rows = await db
@@ -60,13 +81,7 @@ export async function sendAlerts(db: Db, config: AppConfig, now: Date, fetchImpl
       { verdict: analysis ? VERDICTS[analysis.veredicto] : undefined, trust },
     );
     try {
-      await fetchWithRetry(`https://api.telegram.org/bot${config.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ chat_id: config.TELEGRAM_CHAT_ID, text, parse_mode: "HTML", disable_web_page_preview: true }),
-        fetchImpl,
-        retries: 1,
-      });
+      await postTelegram(config, text, fetchImpl, "HTML");
       await db.update(trends).set({ alertedAt: now }).where(eq(trends.id, t.id));
       sent++;
     } catch (err) {
