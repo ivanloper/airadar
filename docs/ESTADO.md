@@ -15,8 +15,9 @@
 | 3 | Conectores de Reddit (OAuth) y YouTube (Data API); la misma pieza se agrupa si enlaza un repositorio o coincide el título; aceleración y declive con el histórico de métricas y de adopción; oportunidades cruzadas (fuente primaria + conversación) | Fase 3 |
 | Perfil | El análisis usa el perfil; cola de laboratorio sin ejecutar pruebas; resumen de los viernes | Laboratorio |
 | 4 | Informe con acierto de las decisiones, ajuste de pesos (máximo 2 puntos, desde 8 decisiones con contraste) y estado de la recogida | Fase 4 |
+| Cadencias | Resumen de lunes a jueves y domingo por la mañana; el viernes, el semanal; el sábado, un artículo destacado | Cadencias |
 
-Pruebas: `npm test` (90 pruebas con Postgres en memoria) y `npm run typecheck`. La CI las ejecuta en cada PR.
+Pruebas: `npm test` (91 pruebas con Postgres en memoria) y `npm run typecheck`. La CI las ejecuta en cada PR.
 
 ## Retomar en otro equipo
 

@@ -6,7 +6,7 @@ import { NoDatabase, PageHeader, Section } from "@/components/ui";
 import { experiments, trendAnalyses, trends } from "@/db/schema";
 import { guardDashboard, isAdmin } from "@/lib/auth";
 import { getSetting } from "@/lib/settings";
-import { DIGEST_SETTING, type StoredDigest } from "@/pipeline/digest";
+import { DAILY_SETTING, DIGEST_SETTING, SATURDAY_SETTING, type StoredDigest } from "@/pipeline/digest";
 import { REPORT_SETTING, type StoredReport } from "@/pipeline/report";
 import { EXPERIMENT_STATUSES, type ExperimentStatus } from "@/pipeline/experiments";
 import { parseAnalysis, VERDICTS } from "@/pipeline/analyze";
@@ -24,9 +24,11 @@ export default async function LabPage() {
   const { db } = appContext();
   if (!db) return <NoDatabase />;
   const admin = await isAdmin();
-  const [profile, digest, report, rows] = await Promise.all([
+  const [profile, digest, daily, saturday, report, rows] = await Promise.all([
     loadProfile(db),
     getSetting<StoredDigest>(db, DIGEST_SETTING),
+    getSetting<StoredDigest>(db, DAILY_SETTING),
+    getSetting<StoredDigest>(db, SATURDAY_SETTING),
     getSetting<StoredReport>(db, REPORT_SETTING),
     db
       .select({ e: experiments, title: trends.title, slug: trends.slug, score: trends.score, analysis: trendAnalyses.data })
@@ -46,6 +48,16 @@ export default async function LabPage() {
         {report?.text && (
           <Section title="Informe" id="informe">
             <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink-2">{report.text}</pre>
+          </Section>
+        )}
+        {daily?.text && (
+          <Section title={`Hoy · ${daily.date}`} id="hoy">
+            <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink-2">{daily.text}</pre>
+          </Section>
+        )}
+        {saturday?.text && (
+          <Section title={`Artículo destacado · ${saturday.date}`} id="sabado">
+            <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink-2">{saturday.text}</pre>
           </Section>
         )}
         {digest?.text && (
