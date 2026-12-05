@@ -46,7 +46,7 @@ El resultado es una **confianza** (0–100) y una **calidad** (0–100). La conf
 
 Para activarlo en GitHub Pages, crea los secretos `GEMINI_API_KEY` (y, si quieres alertas, `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`) en *Settings → Secrets and variables → Actions*.
 
-El análisis tiene en cuenta el perfil de `src/profile.ts` (rol, prioridades, herramientas y presupuesto). En el modo servidor se puede cambiar desde Laboratorio. Las tendencias que el análisis recomienda probar o aprender pasan a la cola de Laboratorio, sin ejecutarse. Los viernes por la mañana se guarda un resumen semanal y, si Telegram está configurado, se envía una sola vez.
+El análisis tiene en cuenta el perfil de `src/profile.ts` (rol, prioridades, herramientas y presupuesto). En el modo servidor se puede cambiar desde Laboratorio. Las tendencias que el análisis recomienda probar o aprender pasan a la cola de Laboratorio, sin ejecutarse. Por la mañana se guarda un resumen del día (de lunes a jueves y domingo), el viernes el de la semana y el sábado un artículo destacado. Si Telegram está configurado, cada uno se envía una sola vez.
 
 ## Puntuación (0–100)
 

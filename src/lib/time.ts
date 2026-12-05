@@ -44,10 +44,27 @@ export function periodRange(period: AnyPeriod, now: Date, timeZone: string): { s
   return { start: new Date(start.getTime()), end: new Date(now.getTime()) };
 }
 
+function localHour(now: Date, timeZone: string) {
+  return new TZDate(now.getTime(), timeZone);
+}
+
+/** Mañana de lunes a jueves y domingo, de 08:00 a 11:59. El viernes lo cubre el semanal y el sábado el artículo. */
+export function isDailyDigestSlot(now: Date, timeZone: string) {
+  const local = localHour(now, timeZone);
+  const day = local.getDay();
+  return day !== 5 && day !== 6 && local.getHours() >= 8 && local.getHours() < 12;
+}
+
 /** Viernes por la mañana en la zona indicada: de 06:00 a 13:59. */
 export function isWeeklyDigestSlot(now: Date, timeZone: string) {
-  const local = new TZDate(now.getTime(), timeZone);
+  const local = localHour(now, timeZone);
   return local.getDay() === 5 && local.getHours() >= 6 && local.getHours() < 14;
+}
+
+/** Sábado por la mañana: de 08:00 a 13:59. */
+export function isSaturdayPickSlot(now: Date, timeZone: string) {
+  const local = localHour(now, timeZone);
+  return local.getDay() === 6 && local.getHours() >= 8 && local.getHours() < 14;
 }
 
 export function localDateKey(now: Date, timeZone: string) {

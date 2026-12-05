@@ -2,12 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { experiments, trendAnalyses, trends } from "@/db/schema";
-import { buildWeeklyDigest, maybeWeeklyDigest } from "@/pipeline/digest";
+import { buildSaturdayPick, buildWeeklyDigest, maybeSaturdayPick, maybeWeeklyDigest } from "@/pipeline/digest";
 import { syncExperiments } from "@/pipeline/experiments";
 import { buildPrompt } from "@/pipeline/analyze";
 import { DEFAULT_PROFILE, profileBlock } from "@/profile";
 import { getSetting } from "@/lib/settings";
-import { isWeeklyDigestSlot, localDateKey } from "@/lib/time";
+import { isDailyDigestSlot, isSaturdayPickSlot, isWeeklyDigestSlot, localDateKey } from "@/lib/time";
 import { createTestDb, testConfig } from "./helpers";
 
 const friday = new Date("2026-12-04T09:00:00Z"); // viernes 10:00 en Madrid
@@ -52,6 +52,10 @@ describe("resumen semanal", () => {
     expect(localDateKey(friday, "Europe/Madrid")).toBe("2026-12-04");
     expect(isWeeklyDigestSlot(new Date("2026-10-22T10:00:00Z"), "Europe/Madrid")).toBe(false);
     expect(isWeeklyDigestSlot(new Date("2026-12-04T16:00:00Z"), "Europe/Madrid")).toBe(false);
+    expect(isDailyDigestSlot(new Date("2026-12-02T09:00:00Z"), "Europe/Madrid")).toBe(true);
+    expect(isDailyDigestSlot(friday, "Europe/Madrid")).toBe(false);
+    expect(isSaturdayPickSlot(new Date("2026-12-05T09:00:00Z"), "Europe/Madrid")).toBe(true);
+    expect(isSaturdayPickSlot(friday, "Europe/Madrid")).toBe(false);
   });
 });
 
@@ -100,5 +104,15 @@ describe("laboratorio", () => {
     expect((await maybeWeeklyDigest(db, config, friday, fetch, () => {})).saved).toBe(true);
     expect((await maybeWeeklyDigest(db, config, friday, fetch, () => {})).saved).toBe(false);
     expect((await getSetting<{ date: string }>(db, "weekly.digest"))?.date).toBe("2026-12-04");
+  });
+
+  it("el sábado destaca un artículo y no lo repite", async () => {
+    const saturday = new Date("2026-12-05T09:00:00Z");
+    const config = testConfig();
+    const text = await buildSaturdayPick(db, config, saturday);
+    expect(text).toContain("Guía de indexación");
+    expect(text).toContain("Hay un anuncio oficial.");
+    expect((await maybeSaturdayPick(db, config, saturday, fetch, () => {})).saved).toBe(true);
+    expect((await maybeSaturdayPick(db, config, saturday, fetch, () => {})).saved).toBe(false);
   });
 });
