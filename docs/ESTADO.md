@@ -13,8 +13,10 @@
 | 2 | Filtro de contenido adulto en publicación y alertas | #3 |
 | Histórico | Periodos de 3 meses, 6 meses y último año (JSON bajo demanda); recarga histórica de RSS y Hacker News | #4 |
 | 3 | Conectores de Reddit (OAuth) y YouTube (Data API); la misma pieza se agrupa si enlaza un repositorio o coincide el título; aceleración y declive con el histórico de métricas y de adopción; oportunidades cruzadas (fuente primaria + conversación) | Fase 3 |
+| Perfil | El análisis usa el perfil; cola de laboratorio sin ejecutar pruebas; resumen de los viernes | Laboratorio |
+| 4 | Informe con acierto de las decisiones, ajuste de pesos (máximo 2 puntos, desde 8 decisiones con contraste) y estado de la recogida | Fase 4 |
 
-Pruebas: `npm test` (77 pruebas con Postgres en memoria) y `npm run typecheck`. La CI las ejecuta en cada PR.
+Pruebas: `npm test` (90 pruebas con Postgres en memoria) y `npm run typecheck`. La CI las ejecuta en cada PR.
 
 ## Retomar en otro equipo
 
@@ -61,8 +63,6 @@ Cada cambio va en una rama, con commit y PR. Al fusionar con `main` se vuelve a 
 - **Activar la IA en la web publicada**: crear el secreto `GEMINI_API_KEY` en *Settings → Secrets and variables → Actions*. Opcional: `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`.
 - **Activar conectores nuevos en la web publicada** (opcionales): secretos `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` y `YOUTUBE_API_KEY` en *Settings → Secrets and variables → Actions*. Sin ellos, Reddit y YouTube se omiten y el resto sigue igual.
 - **X**: la API de lectura es de pago; el conector sigue sin implementar.
-- **Perfil, laboratorio y resumen del viernes**: el análisis de Gemini tiene en cuenta el perfil (`src/profile.ts`, o el guardado en administración). La cola de `/laboratorio` anota experimentos sin ejecutarlos. Los viernes por la mañana se guarda un resumen y, si hay bot, se envía por Telegram.
-- **Fase 4**: evaluar la calidad de las recomendaciones con decisiones reales (autorizado, hecho, descartado), ajustar los pesos, exportar informes y mejorar la observabilidad. Sin ejecución automática de pruebas.
 - **Conocido**:
   - la clasificación por palabras clave falla en algunos casos límite (la IA la complementa);
   - la auditoría de repositorios avanza unos 60–80 repos por ejecución;
