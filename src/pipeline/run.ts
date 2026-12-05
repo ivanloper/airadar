@@ -11,6 +11,8 @@ import type { AppConfig } from "@/lib/config";
 import { putJsonSnapshot, type ObjectStore } from "@/storage";
 import { getAIProvider } from "@/ai";
 import { sendAlerts } from "./alerts";
+import { maybeWeeklyDigest } from "./digest";
+import { syncExperiments } from "./experiments";
 import { analyzeTopTrends } from "./analyze";
 import { auditRepos } from "./audit";
 import { autoPublish } from "./autopublish";
@@ -257,6 +259,17 @@ export async function runPipeline(
       await sendAlerts(db, config, now, deps.fetch ?? fetch, log);
     } catch (err) {
       log(`✗ alertas: ${(err as Error).message}`);
+    }
+    try {
+      const lab = await syncExperiments(db, config, now);
+      if (lab.created) log(`Laboratorio: ${lab.created} experimentos propuestos`);
+    } catch (err) {
+      log(`✗ laboratorio: ${(err as Error).message}`);
+    }
+    try {
+      await maybeWeeklyDigest(db, config, now, deps.fetch ?? fetch, log);
+    } catch (err) {
+      log(`✗ resumen semanal: ${(err as Error).message}`);
     }
     return {
       startedAt,

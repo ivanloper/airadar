@@ -16,6 +16,7 @@ import type { AppConfig } from "@/lib/config";
 import { FACTOR_LABELS, type FactorKey } from "@/lib/scoring";
 import { CATEGORIES, type Category } from "@/lib/taxonomy";
 import { sha256, stableStringify, truncate } from "@/lib/text";
+import { loadProfile, profileBlock, profileFingerprint, type UserProfile } from "@/profile";
 import { velocityText } from "./summary";
 
 export const ANALYSIS_VERSION = 1;
@@ -109,7 +110,7 @@ type Ctx = {
 };
 
 /** Entradas del análisis. Las cifras se agrupan en tramos para no reanalizar por variaciones menores. */
-export function buildAnalysisInput({ trend: t, repo, audit, evidence }: Ctx) {
+export function buildAnalysisInput({ trend: t, repo, audit, evidence }: Ctx, profile?: UserProfile) {
   const b = t.breakdown as { factors?: Record<FactorKey, { value: number }>; missing?: string[] };
   const facts = {
     tipo: t.kind,
@@ -166,6 +167,7 @@ export function buildAnalysisInput({ trend: t, repo, audit, evidence }: Ctx) {
   };
   const hashBasis = {
     v: ANALYSIS_VERSION,
+    perfil: profile ? profileFingerprint(profile) : undefined,
     ...facts,
     puntuacion: Math.round(t.score / 5),
     confianza_puntuacion: Math.round(t.confidence * 10),
@@ -186,10 +188,17 @@ export function buildAnalysisInput({ trend: t, repo, audit, evidence }: Ctx) {
   return { facts, hash: sha256(stableStringify(hashBasis)) };
 }
 
-export function buildPrompt(facts: unknown) {
-  return `Analiza esta tendencia para un creador digital que busca open source con el que construir. Responde solo con el JSON pedido.
+export function buildPrompt(facts: unknown, profile?: UserProfile) {
+  const perfil = profile
+    ? `<perfil>
+${profileBlock(profile)}
+</perfil>
 
-<datos>
+`
+    : "";
+  return `Analiza esta tendencia para la persona descrita en <perfil>. Si no encaja en su trabajo, su presupuesto o sus prioridades, usa "vigilar" o "descartar". No recomiendes lo que ya ha descartado. Responde solo con el JSON pedido.
+
+${perfil}<datos>
 ${JSON.stringify(facts, null, 1)}
 </datos>`;
 }
@@ -221,6 +230,7 @@ export async function analyzeTopTrends(deps: AnalyzeDeps) {
   const limit = deps.limit ?? config.AI_MAX_ANALYSES_PER_RUN;
   const warnings: string[] = [];
 
+  const profile = await loadProfile(db);
   const candidates = await db
     .select({ t: trends, r: repositories, a: repoAudits, prev: trendAnalyses })
     .from(trends)
@@ -252,7 +262,7 @@ export async function analyzeTopTrends(deps: AnalyzeDeps) {
     const evidence = (byTrend.get(c.t.id) ?? [])
       .sort((a, b) => (b.publishedAt ?? b.observedAt).getTime() - (a.publishedAt ?? a.observedAt).getTime())
       .map((s) => ({ s, source: allSources.get(s.sourceKey)?.name ?? s.sourceKey, official: Boolean(allSources.get(s.sourceKey)?.official) }));
-    const { facts, hash } = buildAnalysisInput({ trend: c.t, repo: c.r, audit: c.a, evidence });
+    const { facts, hash } = buildAnalysisInput({ trend: c.t, repo: c.r, audit: c.a, evidence }, profile);
     const prev = c.prev;
     const fresh = prev && now.getTime() - prev.createdAt.getTime() < REANALYZE_AFTER_DAYS * 86_400_000;
     const moreEvidence = prev && evidence.length > prev.signalCount;
@@ -260,7 +270,7 @@ export async function analyzeTopTrends(deps: AnalyzeDeps) {
 
     if (analyzed > 0 || warnings.length) await sleep(config.AI_REQUEST_INTERVAL_MS); // ritmo amable con los límites por minuto
     try {
-      const { data, usage } = await provider.generateJson({ system: SYSTEM_PROMPT, prompt: buildPrompt(facts), schema: ANALYSIS_JSON_SCHEMA, maxOutputTokens: 4096, temperature: 0.2 });
+      const { data, usage } = await provider.generateJson({ system: SYSTEM_PROMPT, prompt: buildPrompt(facts, profile), schema: ANALYSIS_JSON_SCHEMA, maxOutputTokens: 4096, temperature: 0.2 });
       const parsed = analysisSchema.safeParse(data);
       await db.insert(aiUsage).values({
         at: now,

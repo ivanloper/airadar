@@ -6,7 +6,9 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { sources } from "@/db/schema";
+import { experiments, sources } from "@/db/schema";
+import { profileSchema, PROFILE_SETTING, type UserProfile } from "@/profile";
+import { setSetting } from "@/lib/settings";
 import {
   adminConfigured,
   clearLoginFailures,
@@ -93,6 +95,40 @@ export async function correct(_prev: ActionState, form: FormData): Promise<Actio
     if (err instanceof PublicationError) return { error: err.message };
     throw err;
   }
+}
+
+const experimentStatus = z.enum(["propuesto", "autorizado", "hecho", "descartado"]);
+
+export async function updateExperiment(form: FormData) {
+  if (!(await isAdmin())) redirect("/admin");
+  const trendId = z.coerce.number().int().positive().parse(form.get("trendId"));
+  const status = experimentStatus.parse(form.get("status"));
+  const note = z.string().max(500).parse(String(form.get("note") ?? "").trim());
+  await getDb().update(experiments).set({ status, note, updatedAt: new Date() }).where(eq(experiments.trendId, trendId));
+  revalidatePath("/laboratorio");
+}
+
+function profileLines(form: FormData, key: string, max: number, itemMax: number) {
+  return String(form.get(key) ?? "")
+    .split("\n")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, max)
+    .map((s) => s.slice(0, itemMax));
+}
+
+export async function updateProfile(form: FormData) {
+  if (!(await isAdmin())) redirect("/admin");
+  const profile: UserProfile = profileSchema.parse({
+    rol: form.get("rol"),
+    presupuesto: form.get("presupuesto"),
+    prioridades: profileLines(form, "prioridades", 8, 120),
+    usa: profileLines(form, "usa", 24, 60),
+    descartadas: profileLines(form, "descartadas", 12, 60),
+    problemas: profileLines(form, "problemas", 8, 160),
+  });
+  await setSetting(getDb(), PROFILE_SETTING, profile);
+  revalidatePath("/laboratorio");
 }
 
 export async function toggleSource(form: FormData) {
