@@ -295,6 +295,7 @@ export interface WebRow {
   excerpt: string | null;
   points: number | null;
   comments: number | null;
+  views: number | null;
   slug: string | null;
   /** Hay ficha propia (en GitHub Pages solo se generan las de los últimos 30 días y las publicadas). */
   hasPage: boolean;
@@ -307,7 +308,7 @@ export interface WebRow {
 }
 
 /** Señales web de los últimos `days` días. Para periodos largos, extractos más cortos (carga bajo demanda). */
-export async function webDataset(db: Db, now: Date, days = 31) {
+export async function webDataset(db: Db, now: Date, days = 31, platforms: string[] = ["web", "hackernews"]) {
   const since = new Date(now.getTime() - days * 86_400_000);
   const excerptLen = days > 31 ? 140 : 200;
   const rows = await db
@@ -315,7 +316,7 @@ export async function webDataset(db: Db, now: Date, days = 31) {
     .from(signals)
     .innerJoin(sources, eq(sources.key, signals.sourceKey))
     .leftJoin(trends, eq(trends.id, signals.trendId))
-    .where(and(inArray(signals.platform, ["web", "hackernews"]), sql`coalesce(${signals.publishedAt}, ${signals.observedAt}) >= ${tsParam(since)}`))
+    .where(and(inArray(signals.platform, platforms), sql`coalesce(${signals.publishedAt}, ${signals.observedAt}) >= ${tsParam(since)}`))
     .orderBy(desc(sql`coalesce(${signals.publishedAt}, ${signals.observedAt})`))
     .limit(days > 31 ? 15000 : 1500);
   const data: WebRow[] = rows.map(({ s, sourceName, official, t }) => ({
@@ -333,6 +334,7 @@ export async function webDataset(db: Db, now: Date, days = 31) {
     excerpt: s.excerpt ? truncate(s.excerpt, excerptLen) : null,
     points: s.metrics.points ?? null,
     comments: s.metrics.comments ?? null,
+    views: s.metrics.views ?? null,
     slug: t?.slug ?? null,
     hasPage: Boolean(t) && (!IS_STATIC || t!.status === "published" || t!.lastSignalAt.getTime() >= now.getTime() - 30 * 86_400_000),
     cat: t?.category ?? null,
@@ -356,7 +358,7 @@ export async function opportunityDataset(db: Db) {
     .leftJoin(repositories, eq(repositories.id, trends.repoId))
     .leftJoin(trendAnalyses, eq(trendAnalyses.trendId, trends.id))
     .where(and(gte(trends.score, 60), sql`${trends.status} <> 'archived'`))
-    .orderBy(desc(sql`${trends.score} * (0.5 + 0.5 * ${trends.confidence}) * (case when ${repositories.trustScore} is null then 1 else 0.6 + 0.4 * ${repositories.trustScore} / 100.0 end)`))
+    .orderBy(desc(sql`${trends.score} * (0.5 + 0.5 * ${trends.confidence}) * (case when cardinality(${trends.platforms}) >= 2 and ${trends.platforms} && array['github','web']::text[] and ${trends.platforms} && array['hackernews','reddit','youtube','x']::text[] then 1.12 else 1 end) * (case when ${repositories.trustScore} is null then 1 else 0.6 + 0.4 * ${repositories.trustScore} / 100.0 end)`))
     .limit(80);
   return rows.map(({ t, r, a }) => ({
     ...toLite(t),
@@ -366,6 +368,7 @@ export async function opportunityDataset(db: Db) {
     missing: ((t.breakdown as { missing?: string[] }).missing ?? []).slice(0, 5),
     velocity: t.velocity,
     velocityBasis: t.velocityBasis,
+    velocityNote: (t.breakdown as { velocityNote?: string | null }).velocityNote ?? null,
     experimentCost: t.experimentCost,
     risk: t.risk,
     signalCount: t.signalCount,

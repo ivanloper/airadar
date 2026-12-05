@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_WEIGHTS, scoreTrend, type ScoreInput } from "@/lib/scoring";
+import { DEFAULT_WEIGHTS, isCrossSignal, scoreTrend, type ScoreInput } from "@/lib/scoring";
+import { buildRecommendation } from "@/pipeline/summary";
 
 const now = new Date("2026-10-22T10:00:00Z");
 const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000);
@@ -97,5 +98,59 @@ describe("scoreTrend", () => {
 
   it("un repositorio archivado está en declive", () => {
     expect(scoreTrend(repoInput({ isArchived: true })).stage).toBe("declining");
+  });
+
+  it("mide Reddit y YouTube y usa el histórico de adopción para la fase", () => {
+    const discussion: ScoreInput = {
+      now,
+      kind: "discussion",
+      title: "MCP server for Postgres",
+      category: "mcp",
+      relevanceHits: 2,
+      projectType: null,
+      originDate: daysAgo(40),
+      firstDetectedAt: daysAgo(30),
+      repo: null,
+      engagement: { points: 80, comments: 20, publishedAt: daysAgo(40), channel: "reddit" },
+      platforms: ["reddit", "github"],
+      distinctSources: 2,
+      sourceQuality: 0.55,
+      officialSource: false,
+    };
+    const steady = scoreTrend(discussion);
+    expect(steady.breakdown.factors.adoption.note).toMatch(/Reddit/);
+    expect(steady.velocityNote).toMatch(/Reddit/);
+    const adoption = steady.breakdown.factors.adoption.value;
+    expect(scoreTrend({ ...discussion, priorAdoption: { value: adoption + 0.25, daysAgo: 5 } }).stage).toBe("declining");
+    expect(scoreTrend({ ...discussion, priorAdoption: { value: Math.max(0, adoption - 0.25), daysAgo: 5 } }).stage).toBe("growing");
+    const video = scoreTrend({
+      ...discussion,
+      engagement: { points: 400, comments: 30, views: 12000, publishedAt: daysAgo(1), channel: "youtube", deltaPerDay: 2500 },
+      originDate: daysAgo(2),
+      platforms: ["youtube"],
+    });
+    expect(video.stage).toBe("growing");
+    expect(video.velocityBasis).toBe("engagement");
+    expect(video.velocity).toBe(2500);
+  });
+
+  it("marca oportunidad cruzada cuando coinciden fuente primaria y conversación", () => {
+    expect(isCrossSignal(["github", "reddit"])).toBe(true);
+    expect(isCrossSignal(["reddit"])).toBe(false);
+    const scored = scoreTrend(repoInput({}, { platforms: ["github", "reddit"], distinctSources: 2 }));
+    expect(
+      buildRecommendation({
+        kind: "repository",
+        title: "owner/repo",
+        category: "mcp",
+        repo: null,
+        score: scored,
+        sources: [],
+        originDate: daysAgo(5),
+        engagement: null,
+        platforms: ["github", "reddit"],
+        timeZone: "Europe/Madrid",
+      }),
+    ).toMatch(/Oportunidad cruzada/);
   });
 });

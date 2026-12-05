@@ -1,3 +1,6 @@
+import { DEFAULT_SUBREDDITS } from "@/connectors/reddit";
+import { DEFAULT_YT_QUERIES } from "@/connectors/youtube";
+
 /** Catálogo inicial de fuentes. Se insertan una sola vez; después se gestionan desde /fuentes. */
 export interface SourceSeed {
   key: string;
@@ -50,6 +53,24 @@ export const SOURCE_CATALOG: SourceSeed[] = [
   { key: "rss:seroundtable", kind: "rss", platform: "web", name: "Search Engine Roundtable", url: "https://www.seroundtable.com/index.rdf", quality: 0.65, category: "seo-marketing", config: { maxItems: 20 } },
   { key: "rss:simonwillison", kind: "rss", platform: "web", name: "Simon Willison", url: "https://simonwillison.net/atom/everything/", quality: 0.75, config: { maxItems: 20, requireRelevance: true } },
   { key: "x", kind: "x", platform: "x", name: "X / Twitter", enabled: false, quality: 0.5, notes: "Requiere acceso de pago a la API oficial de X." },
-  { key: "reddit", kind: "reddit", platform: "reddit", name: "Reddit", enabled: false, quality: 0.55, notes: "Requiere app OAuth de Reddit (Fase 3)." },
-  { key: "youtube", kind: "youtube", platform: "youtube", name: "YouTube", enabled: false, quality: 0.55, notes: "Requiere YOUTUBE_API_KEY (Fase 3)." },
+  {
+    key: "reddit",
+    kind: "reddit",
+    platform: "reddit",
+    name: "Reddit",
+    url: "https://www.reddit.com",
+    quality: 0.55,
+    config: { subreddits: DEFAULT_SUBREDDITS, lookbackHours: 72, minScore: 15, maxPerSub: 40, backfillMinScore: 40, backfillPages: 2 },
+    notes: "OAuth de aplicación (REDDIT_CLIENT_ID y REDDIT_CLIENT_SECRET). Sin credenciales el conector se omite.",
+  },
+  {
+    key: "youtube",
+    kind: "youtube",
+    platform: "youtube",
+    name: "YouTube",
+    url: "https://www.youtube.com",
+    quality: 0.55,
+    config: { queries: DEFAULT_YT_QUERIES, lookbackHours: 72, maxPerQuery: 15, minViews: 100, backfillPages: 3 },
+    notes: "YouTube Data API v3 (YOUTUBE_API_KEY). Sin clave el conector se omite. Cada búsqueda cuesta 100 unidades.",
+  },
 ];

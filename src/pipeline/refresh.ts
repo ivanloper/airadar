@@ -3,11 +3,11 @@
  * Todo es determinista: mismas entradas → misma puntuación. El histórico de puntuaciones
  * solo crece cuando cambian las entradas o la puntuación se mueve de forma apreciable.
  */
-import { desc, eq, gte, inArray, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte, or } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { repoAudits, repositories, signals, sources, trendScoreHistory, trends, type RepoAudit, type Repository, type Signal, type Source, type Trend } from "@/db/schema";
 import type { AppConfig } from "@/lib/config";
-import { DEFAULT_WEIGHTS, SCORING_VERSION, scoreTrend, type ScoreInput, type TrendKind, type Weights } from "@/lib/scoring";
+import { DEFAULT_WEIGHTS, SCORING_VERSION, scoreTrend, type Engagement, type EngagementChannel, type ScoreInput, type TrendKind, type Weights } from "@/lib/scoring";
 import { getSetting } from "@/lib/settings";
 import { classifyRepo, classifyText, type Category, type ProjectType } from "@/lib/taxonomy";
 import { sha256, stableStringify } from "@/lib/text";
@@ -29,9 +29,11 @@ export function buildScoreInput(ctx: TrendContext, now: Date): { input: ScoreInp
   const sigs = ctx.signals;
   const srcs = sigs.map((s) => ctx.sources.get(s.sourceKey)).filter((s): s is Source => Boolean(s));
   const official = sigs.filter((s) => ctx.sources.get(s.sourceKey)?.official);
-  const hn = sigs
-    .filter((s) => s.platform === "hackernews")
-    .sort((a, b) => (b.metrics.points ?? 0) - (a.metrics.points ?? 0))[0];
+  const community = sigs
+    .map((s) => ({ signal: s, engagement: engagementOf(s) }))
+    .filter((x): x is { signal: Signal; engagement: Engagement } => Boolean(x.engagement))
+    .sort((a, b) => engagementStrength(b.engagement) - engagementStrength(a.engagement));
+  const hn = community.find((c) => c.signal.platform === "hackernews")?.signal;
 
   const kind: TrendKind = repo
     ? "repository"
@@ -93,7 +95,7 @@ export function buildScoreInput(ctx: TrendContext, now: Date): { input: ScoreInp
             : null,
         }
       : null,
-    engagement: hn ? { points: hn.metrics.points ?? 0, comments: hn.metrics.comments ?? 0, publishedAt: hn.publishedAt } : null,
+    engagement: community[0]?.engagement ?? null,
     platforms: [...new Set(sigs.map((s) => s.platform))].sort(),
     distinctSources: new Set(sigs.map((s) => s.sourceKey)).size,
     sourceQuality: Math.max(0, ...srcs.map((s) => s.quality)),
@@ -105,9 +107,42 @@ export function buildScoreInput(ctx: TrendContext, now: Date): { input: ScoreInp
 
 /** Hash de las entradas sin el instante actual: detecta cambios reales de evidencia. */
 export function inputsHash(input: ScoreInput) {
-  const { now: _now, ...rest } = input;
+  const { now: _now, priorAdoption: _prior, ...rest } = input;
   void _now;
+  void _prior;
   return sha256(stableStringify({ ...rest, scoringVersion: SCORING_VERSION, summaryVersion: SUMMARY_VERSION }));
+}
+
+const COMMUNITY: EngagementChannel[] = ["hackernews", "reddit", "youtube"];
+
+function engagementOf(s: Signal): Engagement | null {
+  if (!COMMUNITY.includes(s.platform as EngagementChannel)) return null;
+  const points = s.metrics.points ?? 0;
+  const comments = s.metrics.comments ?? 0;
+  const views = s.metrics.views;
+  if (!points && !comments && !views) return null;
+  let deltaPerDay: number | null = null;
+  if (s.prevMetrics && s.prevMetricsAt && s.metricsObservedAt) {
+    const hours = (s.metricsObservedAt.getTime() - s.prevMetricsAt.getTime()) / 3_600_000;
+    if (hours >= 20) {
+      const cur = s.metrics.views ?? s.metrics.points ?? 0;
+      const prev = s.prevMetrics.views ?? s.prevMetrics.points ?? 0;
+      deltaPerDay = Math.round(((cur - prev) * 24) / hours);
+    }
+  }
+  return {
+    points,
+    comments,
+    publishedAt: s.publishedAt,
+    channel: s.platform as EngagementChannel,
+    views,
+    deltaPerDay,
+  };
+}
+
+function engagementStrength(e: Engagement) {
+  if (e.channel === "youtube") return (e.views ?? 0) / 200_000 + e.points / 8_000;
+  return e.points / (e.channel === "reddit" ? 500 : 800) + e.comments / 400;
 }
 
 export async function loadWeights(db: Db): Promise<Weights> {
@@ -175,6 +210,24 @@ export async function refreshTrends(db: Db, config: AppConfig, now: Date, opts: 
   for (let i = 0; i < repoIds.length; i += 1000) {
     for (const a of await db.select().from(repoAudits).where(inArray(repoAudits.repoId, repoIds.slice(i, i + 1000)))) auditById.set(a.repoId, a);
   }
+  const priorAdoption = new Map<number, { value: number; at: Date }>();
+  const cutoff = new Date(now.getTime() - 3 * 86_400_000);
+  for (let i = 0; i < trendIds.length; i += 500) {
+    const part = trendIds.slice(i, i + 500);
+    const rows = await db
+      .selectDistinctOn([trendScoreHistory.trendId], {
+        trendId: trendScoreHistory.trendId,
+        breakdown: trendScoreHistory.breakdown,
+        computedAt: trendScoreHistory.computedAt,
+      })
+      .from(trendScoreHistory)
+      .where(and(inArray(trendScoreHistory.trendId, part), lte(trendScoreHistory.computedAt, cutoff)))
+      .orderBy(trendScoreHistory.trendId, desc(trendScoreHistory.computedAt));
+    for (const row of rows) {
+      const value = (row.breakdown as { factors?: { adoption?: { value?: number } } }).factors?.adoption?.value;
+      if (typeof value === "number") priorAdoption.set(row.trendId, { value, at: row.computedAt });
+    }
+  }
 
   let changed = 0;
   let historyRows = 0;
@@ -186,6 +239,8 @@ export async function refreshTrends(db: Db, config: AppConfig, now: Date, opts: 
     if (repo) repo = await reclassifyRepo(db, repo, now);
     const ctx: TrendContext = { trend, signals: sigs, sources: allSources, repo, audit: repo ? (auditById.get(repo.id) ?? null) : null };
     const { input, title, category, primaryUrl, tags } = buildScoreInput(ctx, now);
+    const prior = priorAdoption.get(trend.id);
+    if (prior) input.priorAdoption = { value: prior.value, daysAgo: (now.getTime() - prior.at.getTime()) / 86_400_000 };
     const result = scoreTrend(input, weights);
     const hash = inputsHash(input);
     const summaryInput = {
@@ -215,7 +270,7 @@ export async function refreshTrends(db: Db, config: AppConfig, now: Date, opts: 
       score: result.score,
       confidence: result.confidence,
       stage: result.stage,
-      breakdown: result.breakdown as unknown as Record<string, unknown>,
+      breakdown: { ...result.breakdown, velocityNote: result.velocityNote } as unknown as Record<string, unknown>,
       velocity: result.velocity,
       velocityBasis: result.velocityBasis,
       maturity: repo?.maturity ?? null,

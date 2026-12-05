@@ -1,6 +1,6 @@
 # Estado del proyecto y cómo continuar
 
-Última actualización: 22 de octubre de 2026. Web: https://ivanloper.github.io/airadar/
+Última actualización: 4 de diciembre de 2026. Web: https://ivanloper.github.io/airadar/
 
 ## Hecho
 
@@ -12,6 +12,7 @@
 | 2. IA | Análisis de oportunidades con Gemini (caché, límites, cambio de modelo); publicación automática con control de calidad; alertas de Telegram | #2 |
 | 2 | Filtro de contenido adulto en publicación y alertas | #3 |
 | Histórico | Periodos de 3 meses, 6 meses y último año (JSON bajo demanda); recarga histórica de RSS y Hacker News | #4 |
+| 3 | Conectores de Reddit (OAuth) y YouTube (Data API); la misma pieza se agrupa si enlaza un repositorio o coincide el título; aceleración y declive con el histórico de métricas y de adopción; oportunidades cruzadas (fuente primaria + conversación) | Fase 3 |
 
 Pruebas: `npm test` (77 pruebas con Postgres en memoria) y `npm run typecheck`. La CI las ejecuta en cada PR.
 
@@ -58,8 +59,9 @@ Cada cambio va en una rama, con commit y PR. Al fusionar con `main` se vuelve a 
 ## Pendiente
 
 - **Activar la IA en la web publicada**: crear el secreto `GEMINI_API_KEY` en *Settings → Secrets and variables → Actions*. Opcional: `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`.
-- **Fase 3**: conectores de Reddit (OAuth) y YouTube (Data API), relaciones entre plataformas, detección de aceleración y declive con más histórico, y oportunidades basadas en señales cruzadas. X requiere un plan de pago de su API.
-- **Fase 4**: evaluar la calidad de las recomendaciones, ajustar los pesos con resultados observados, exportar informes y mejorar la observabilidad.
+- **Activar conectores nuevos en la web publicada** (opcionales): secretos `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` y `YOUTUBE_API_KEY` en *Settings → Secrets and variables → Actions*. Sin ellos, Reddit y YouTube se omiten y el resto sigue igual.
+- **X**: la API de lectura es de pago; el conector sigue sin implementar.
+- **Fase 4**: evaluar la calidad de las recomendaciones con lo que publique la Fase 3, ajustar los pesos con resultados observados, exportar informes y mejorar la observabilidad.
 - **Conocido**:
   - la clasificación por palabras clave falla en algunos casos límite (la IA la complementa);
   - la auditoría de repositorios avanza unos 60–80 repos por ejecución;

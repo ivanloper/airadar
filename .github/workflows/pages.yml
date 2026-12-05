@@ -12,7 +12,7 @@ on:
         type: boolean
         default: true
       backfill_days:
-        description: "Recarga histórica única de RSS y Hacker News (días hacia atrás, 0 = no)"
+        description: "Recarga histórica única de RSS, Hacker News, Reddit y YouTube (días hacia atrás, 0 = no)"
         type: number
         default: 0
   push:
@@ -55,6 +55,9 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+      REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       # Publicación automática con control de calidad (variable del repo AUTO_PUBLISH=false para desactivarla).
       AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH || 'true' }}
     steps:

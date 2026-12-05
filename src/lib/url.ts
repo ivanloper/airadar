@@ -56,6 +56,18 @@ export function extractGithubRepo(raw: string | null | undefined): string | null
   return `${owner}/${name.replace(/\.git$/, "")}`.toLowerCase();
 }
 
+const GH_IN_TEXT = /github\.com\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100})/gi;
+
+/** Primer repositorio mencionado en un texto libre (descripción, comentario, título). */
+export function extractGithubRepoFromText(text: string | null | undefined): string | null {
+  if (!text) return null;
+  for (const match of text.matchAll(GH_IN_TEXT)) {
+    const repo = extractGithubRepo(`https://github.com/${match[1]}/${match[2]}`);
+    if (repo) return repo;
+  }
+  return null;
+}
+
 export function hostOf(raw: string): string {
   try {
     return new URL(raw).hostname.replace(/^www\./, "");

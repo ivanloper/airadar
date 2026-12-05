@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { classifyRepo, classifyText } from "@/lib/taxonomy";
 import { jaccard, stripHtml, titleTokens } from "@/lib/text";
-import { canonicalizeUrl, extractGithubRepo, isSafeHttpUrl } from "@/lib/url";
+import { canonicalizeUrl, extractGithubRepo, extractGithubRepoFromText, isSafeHttpUrl } from "@/lib/url";
 
 describe("canonicalizeUrl", () => {
   it("elimina tracking, fragmento, www y barra final", () => {
@@ -24,6 +24,10 @@ describe("extractGithubRepo", () => {
     expect(extractGithubRepo("https://github.com/topics/mcp")).toBeNull();
     expect(extractGithubRepo("https://github.com/anthropics")).toBeNull();
     expect(extractGithubRepo("https://gitlab.com/a/b")).toBeNull();
+  });
+  it("encuentra un repositorio mencionado en un texto", () => {
+    expect(extractGithubRepoFromText("Mira https://github.com/acme/pg-mcp/tree/main y luego otra cosa")).toBe("acme/pg-mcp");
+    expect(extractGithubRepoFromText("https://github.com/topics/ai no es un repo")).toBeNull();
   });
 });
 

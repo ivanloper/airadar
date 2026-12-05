@@ -39,6 +39,17 @@ export type Stage = keyof typeof STAGES;
 export type TrendKind = "repository" | "article" | "launch" | "discussion" | "paper";
 export type Level = "bajo" | "medio" | "alto";
 export type VelocityBasis = "measured" | "since_creation" | "engagement" | "none";
+export type EngagementChannel = "hackernews" | "reddit" | "youtube";
+
+export interface Engagement {
+  points: number;
+  comments: number;
+  publishedAt: Date | null;
+  channel?: EngagementChannel;
+  views?: number;
+  /** Variación diaria medida con la observación anterior (al menos 20 h). */
+  deltaPerDay?: number | null;
+}
 
 export interface RepoScoreInput {
   stars: number;
@@ -68,11 +79,13 @@ export interface ScoreInput {
   originDate: Date | null;
   firstDetectedAt: Date;
   repo: RepoScoreInput | null;
-  engagement: { points: number; comments: number; publishedAt: Date | null } | null;
+  engagement: Engagement | null;
   platforms: string[];
   distinctSources: number;
   sourceQuality: number;
   officialSource: boolean;
+  /** Adopción de hace al menos 3 días. No entra en el hash: solo reclasifica la fase. */
+  priorAdoption?: { value: number; daysAgo: number } | null;
 }
 
 export interface FactorResult {
@@ -88,6 +101,7 @@ export interface ScoreResult {
   stage: Stage;
   velocity: number | null;
   velocityBasis: VelocityBasis;
+  velocityNote: string | null;
   experimentCost: Level;
   risk: Level;
   breakdown: {
@@ -98,12 +112,20 @@ export interface ScoreResult {
   };
 }
 
-export const SCORING_VERSION = 2;
+export const SCORING_VERSION = 3;
 
 const clamp = (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 const round = (x: number, d: number) => Math.round(x * 10 ** d) / 10 ** d;
 /** Escala logarítmica: evita que los valores de una fuente de mucho volumen dominen. */
 export const logNorm = (x: number, ref: number) => clamp(Math.log10(1 + Math.max(0, x)) / Math.log10(1 + ref));
+
+const COMMUNITY_PLATFORMS = new Set(["hackernews", "reddit", "youtube", "x"]);
+const PRIMARY_PLATFORMS = new Set(["github", "web"]);
+
+/** La misma pieza está en una fuente primaria (repo o web) y en la conversación pública. */
+export function isCrossSignal(platforms: string[]) {
+  return platforms.some((p) => COMMUNITY_PLATFORMS.has(p)) && platforms.some((p) => PRIMARY_PLATFORMS.has(p));
+}
 const days = (a: Date, b: Date) => (b.getTime() - a.getTime()) / 86_400_000;
 
 // Valores heurísticos deliberadamente moderados: sin evidencia directa de uso no deben dominar.
@@ -152,11 +174,24 @@ export function computeVelocity(input: ScoreInput): { velocity: number | null; b
     return { velocity: round(r.stars / age, 2), basis: "since_creation" };
   }
   const e = input.engagement;
+  if (e && e.deltaPerDay != null) return { velocity: e.deltaPerDay, basis: "engagement" };
   if (e && e.publishedAt) {
     const hours = Math.max(1, (input.now.getTime() - e.publishedAt.getTime()) / 3_600_000);
-    return { velocity: round(e.points / hours, 2), basis: "engagement" };
+    const base = e.channel === "youtube" ? (e.views ?? 0) : e.points;
+    return { velocity: round(base / hours, 2), basis: "engagement" };
   }
   return { velocity: null, basis: "none" };
+}
+
+function engagementVelocityNote(input: ScoreInput, velocity: number | null, basis: VelocityBasis): string | null {
+  if (basis !== "engagement" || velocity === null || !input.engagement) return null;
+  const place = input.engagement.channel === "reddit" ? "Reddit" : input.engagement.channel === "youtube" ? "YouTube" : "Hacker News";
+  if (input.engagement.deltaPerDay != null) {
+    const unit = input.engagement.channel === "youtube" ? "visualizaciones/día" : "puntos/día";
+    return `${velocity >= 0 ? "+" : ""}${velocity} ${unit} en ${place}, medidas con histórico propio`;
+  }
+  const unit = input.engagement.channel === "youtube" ? "visualizaciones/hora" : "puntos/hora";
+  return `${velocity} ${unit} en ${place} desde su publicación`;
 }
 
 export function scoreTrend(input: ScoreInput, weights: Weights = { ...DEFAULT_WEIGHTS }): ScoreResult {
@@ -224,11 +259,25 @@ export function scoreTrend(input: ScoreInput, weights: Weights = { ...DEFAULT_WE
   }
   if (input.engagement) {
     const e = input.engagement;
-    parts.push({
-      value: 0.7 * logNorm(e.points, 800) + 0.3 * logNorm(e.comments, 400),
-      evidence: 0.9,
-      note: `Hacker News: ${e.points} puntos, ${e.comments} comentarios`,
-    });
+    if (e.channel === "youtube") {
+      parts.push({
+        value: 0.55 * logNorm(e.views ?? 0, 200_000) + 0.25 * logNorm(e.points, 8_000) + 0.2 * logNorm(e.comments, 800),
+        evidence: e.deltaPerDay != null ? 1 : 0.85,
+        note: `YouTube: ${e.views ?? 0} visualizaciones, ${e.points} me gusta, ${e.comments} comentarios`,
+      });
+    } else if (e.channel === "reddit") {
+      parts.push({
+        value: 0.7 * logNorm(e.points, 500) + 0.3 * logNorm(e.comments, 200),
+        evidence: e.deltaPerDay != null ? 1 : 0.85,
+        note: `Reddit: ${e.points} puntos, ${e.comments} comentarios`,
+      });
+    } else {
+      parts.push({
+        value: 0.7 * logNorm(e.points, 800) + 0.3 * logNorm(e.comments, 400),
+        evidence: e.deltaPerDay != null ? 1 : 0.9,
+        note: `Hacker News: ${e.points} puntos, ${e.comments} comentarios`,
+      });
+    }
   }
   // Interacción artificial estimada (cuentas fantasma + proporción de interacción): se descuenta de la adopción.
   const fake = repo?.audit?.inflationRisk ?? null;
@@ -314,13 +363,14 @@ export function scoreTrend(input: ScoreInput, weights: Weights = { ...DEFAULT_WE
   }
   const confidence = round(clamp((evidence / 100) * (0.7 + 0.3 * clamp(input.sourceQuality))), 2);
 
-  const stage = classifyStage(input, velocity, basis, confidence);
+  const stage = applyHistoryMomentum(classifyStage(input, velocity, basis, confidence), input, adoption.value);
   return {
     score: round(clamp(score, 0, 100), 1),
     confidence,
     stage,
     velocity,
     velocityBasis: basis,
+    velocityNote: engagementVelocityNote(input, velocity, basis),
     experimentCost: experimentCost(input),
     risk: riskLevel(input, confidence),
     breakdown: { version: SCORING_VERSION, weights: { ...weights }, factors, missing: [...new Set(missing)] },
@@ -335,10 +385,11 @@ function classifyStage(input: ScoreInput, velocity: number | null, basis: Veloci
     if (repo.isArchived) return "declining";
     if (repo.growthValidated && repo.starsDelta7d !== null && repo.starsDelta7d <= 0 && idle > 60) return "declining";
     if (confidence < 0.35) return "to_validate";
-    // Solo el crecimiento medido con histórico propio cuenta como aceleración.
+    // Aceleración medida: estrellas con histórico propio, o comunidad que crece entre observaciones.
     const accelerating = basis === "measured" && velocity !== null && velocity >= Math.max(5, repo.stars * 0.02);
-    if (age > 365 && repo.stars >= 5000 && !accelerating) return "consolidated";
-    if (accelerating) return "growing";
+    const socialFast = socialAccelerating(input.engagement);
+    if (age > 365 && repo.stars >= 5000 && !accelerating && !socialFast) return "consolidated";
+    if (accelerating || socialFast) return "growing";
     if (age <= 14) return "emergent";
     if (repo.stars >= 1000 && idle <= 30) return "popular";
     if (idle > 120) return "declining";
@@ -346,10 +397,30 @@ function classifyStage(input: ScoreInput, velocity: number | null, basis: Veloci
   }
   if (confidence < 0.35) return "to_validate";
   const e = input.engagement;
-  if (e && e.points >= 300) return "popular";
-  if (e && e.points >= 100 && age <= 3) return "growing";
+  if (e?.deltaPerDay != null && e.deltaPerDay < 0 && age > 21) return "declining";
+  if (socialAccelerating(e)) return "growing";
+  const interest = e?.channel === "youtube" ? (e.views ?? 0) : (e?.points ?? 0);
+  if (e && interest >= (e.channel === "youtube" ? 50_000 : 300)) return "popular";
+  if (e && interest >= (e.channel === "youtube" ? 5_000 : 100) && age <= 3) return "growing";
   if (age <= 7) return "emergent";
   return "to_validate";
+}
+
+function socialAccelerating(e: Engagement | null) {
+  if (!e || e.deltaPerDay == null) return false;
+  return e.channel === "youtube" ? e.deltaPerDay >= 1_000 : e.deltaPerDay >= 20;
+}
+
+/** La fase mira la adopción de hace unos días, no la puntuación total (la novedad baja sola con el tiempo). */
+function applyHistoryMomentum(stage: Stage, input: ScoreInput, adoptionValue: number): Stage {
+  const prior = input.priorAdoption;
+  if (!prior || prior.daysAgo < 3 || input.repo?.isArchived) return stage;
+  const delta = adoptionValue - prior.value;
+  const measuredGrowth = Boolean(input.repo?.growthValidated && (input.repo.starsDelta7d ?? 0) > 0);
+  if (delta >= 0.2 && (stage === "emergent" || stage === "to_validate" || stage === "popular")) return "growing";
+  const age = input.originDate ? days(input.originDate, input.now) : days(input.firstDetectedAt, input.now);
+  if (delta <= -0.2 && !measuredGrowth && stage !== "emergent" && age > 21) return "declining";
+  return stage;
 }
 
 function experimentCost(input: ScoreInput): Level {

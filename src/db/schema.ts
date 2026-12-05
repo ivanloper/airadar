@@ -236,6 +236,9 @@ export const signals = pgTable(
     contentHash: text("content_hash").notNull(),
     metrics: jsonb("metrics").$type<Record<string, number>>().notNull().default({}),
     metricsObservedAt: ts("metrics_observed_at"),
+    /** Métricas de la observación anterior (al menos 20 h antes), para medir aceleración. */
+    prevMetrics: jsonb("prev_metrics").$type<Record<string, number>>(),
+    prevMetricsAt: ts("prev_metrics_at"),
     linkedRepo: text("linked_repo"), // owner/name si la señal enlaza a un repositorio de GitHub
     repoId: integer("repo_id").references(() => repositories.id, { onDelete: "set null" }),
     trendId: integer("trend_id").references(() => trends.id, { onDelete: "set null" }),
