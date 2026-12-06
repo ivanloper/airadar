@@ -2,14 +2,19 @@
  * Índice de señales para la búsqueda de la web estática.
  * Se genera antes de `next build` para no repetir el mismo JSON en cada página.
  */
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { closeDb, getDb, isDbConfigured } from "../src/db/client";
 import { searchSignals, staticTrendSlugs } from "../src/lib/datasets";
 import { getConfig } from "../src/lib/config";
 
+function writeIndex(signals: unknown[]) {
+  mkdirSync("public", { recursive: true });
+  writeFileSync("public/busqueda.json", JSON.stringify({ signals }));
+}
+
 async function main() {
   if (!isDbConfigured()) {
-    writeFileSync("public/busqueda.json", JSON.stringify({ signals: [] }));
+    writeIndex([]);
     return;
   }
   const db = getDb();
@@ -17,7 +22,7 @@ async function main() {
     const { APP_TIMEZONE } = getConfig();
     const allowed = new Set(await staticTrendSlugs(db, new Date(), APP_TIMEZONE));
     const signals = await searchSignals(db, allowed);
-    writeFileSync("public/busqueda.json", JSON.stringify({ signals }));
+    writeIndex(signals);
   } finally {
     await closeDb();
   }
