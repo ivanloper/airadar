@@ -3,10 +3,10 @@
  * Cada día se guarda uno y, si hay bot, se envía por Telegram una sola vez:
  * de lunes a jueves y domingo el resumen del día, el viernes el de la semana y el sábado un artículo.
  */
-import { and, desc, eq, gte, ne } from "drizzle-orm";
+import { and, desc, eq, gte, ne, sql } from "drizzle-orm";
 import { postTelegram } from "@/pipeline/alerts";
 import type { Db } from "@/db/client";
-import { experiments, trendAnalyses, trends } from "@/db/schema";
+import { experiments, signals, trendAnalyses, trends } from "@/db/schema";
 import type { AppConfig } from "@/lib/config";
 import { getSetting, setSetting } from "@/lib/settings";
 import { isDailyDigestSlot, isSaturdayPickSlot, isWeeklyDigestSlot, localDateKey } from "@/lib/time";
@@ -49,6 +49,16 @@ export async function buildWeeklyDigest(db: Db, config: AppConfig, now: Date) {
   if (lab.length) {
     lines.push("", "Para el laboratorio");
     for (const row of lab) lines.push(`• ${row.title}: ${truncate(row.hypothesis, 180)}`);
+  }
+  const videos = await db
+    .select({ title: signals.title, url: signals.url })
+    .from(signals)
+    .where(and(eq(signals.platform, "youtube"), gte(signals.lastObservedAt, since)))
+    .orderBy(desc(sql`coalesce((${signals.metrics}->>'views')::int, 0)`))
+    .limit(5);
+  if (videos.length) {
+    lines.push("", "Vídeos");
+    for (const video of videos) lines.push(`• ${video.title}`, `  ${video.url}`);
   }
   return lines.join("\n");
 }

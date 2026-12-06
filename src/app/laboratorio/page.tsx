@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { desc, eq, sql } from "drizzle-orm";
+import { DownloadText } from "@/components/download-text";
 import { NoDatabase, PageHeader, Section } from "@/components/ui";
 import { experiments, trendAnalyses, trends } from "@/db/schema";
 import { guardDashboard } from "@/lib/auth";
@@ -44,7 +45,7 @@ export default async function LabPage() {
       />
       <div className="space-y-6">
         {report?.text && (
-          <Section title="Informe" id="informe">
+          <Section title="Informe" id="informe" action={<DownloadText filename={`informe-${report.at.slice(0, 10)}.md`} text={report.text} label="Descargar Markdown" />}>
             <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink-2">{report.text}</pre>
           </Section>
         )}

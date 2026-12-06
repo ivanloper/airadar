@@ -13,6 +13,8 @@ export const profileSchema = z.object({
   rol: z.string().trim().min(1).max(300),
   prioridades: list(8, 120),
   usa: list(24, 60),
+  aprendiendo: list(16, 60).default([]),
+  probadas: list(16, 60).default([]),
   descartadas: list(12, 60),
   problemas: list(8, 160),
   presupuesto: z.string().trim().min(1).max(300),
@@ -30,6 +32,8 @@ export const DEFAULT_PROFILE: UserProfile = {
     "Open source mantenible antes que otra suscripción",
   ],
   usa: ["Google Search Console", "GA4", "Looker Studio", "WordPress", "Claude", "Cursor", "GitHub", "PostgreSQL", "Docker"],
+  aprendiendo: [],
+  probadas: [],
   descartadas: [],
   problemas: [
     "Auditorías SEO e informes que todavía se hacen a mano",

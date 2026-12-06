@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { RADAR_SECTIONS } from "@/lib/sections";
 
 export const NAV = [
   { href: "/", label: "Overview" },
@@ -12,6 +13,8 @@ export const NAV = [
   { href: "/youtube", label: "YouTube" },
   { href: "/web", label: "Web y lanzamientos" },
   { href: "/oportunidades", label: "Oportunidades" },
+  ...RADAR_SECTIONS.map((section) => ({ href: `/radar/${section.slug}`, label: section.title })),
+  { href: "/stack", label: "Mi stack" },
   { href: "/laboratorio", label: "Laboratorio" },
   { href: "/historico", label: "Histórico" },
   { href: "/fuentes", label: "Fuentes" },
