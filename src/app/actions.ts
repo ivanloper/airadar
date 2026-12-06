@@ -124,11 +124,14 @@ export async function updateProfile(form: FormData) {
     presupuesto: form.get("presupuesto"),
     prioridades: profileLines(form, "prioridades", 8, 120),
     usa: profileLines(form, "usa", 24, 60),
+    aprendiendo: profileLines(form, "aprendiendo", 16, 60),
+    probadas: profileLines(form, "probadas", 16, 60),
     descartadas: profileLines(form, "descartadas", 12, 60),
     problemas: profileLines(form, "problemas", 8, 160),
   });
   await setSetting(getDb(), PROFILE_SETTING, profile);
   revalidatePath("/laboratorio");
+  revalidatePath("/stack");
 }
 
 export async function toggleSource(form: FormData) {

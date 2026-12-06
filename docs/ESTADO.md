@@ -16,6 +16,7 @@
 | Perfil | El análisis usa el perfil; cola de laboratorio sin ejecutar pruebas; resumen de los viernes | Laboratorio |
 | 4 | Informe con acierto de las decisiones, ajuste de pesos (máximo 2 puntos, desde 8 decisiones con contraste) y estado de la recogida | Fase 4 |
 | Cadencias | Resumen de lunes a jueves y domingo por la mañana; el viernes, el semanal; el sábado, un artículo destacado | Cadencias |
+| Secciones | Vistas de modelos, agentes, MCP, SEO, GEO, diseño, marketing e infraestructura; stack personal; informe descargable en Markdown | Secciones |
 
 Pruebas: `npm test` (91 pruebas con Postgres en memoria) y `npm run typecheck`. La CI las ejecuta en cada PR.
 

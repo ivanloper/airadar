@@ -27,6 +27,8 @@ export async function LabDesk() {
           <Field name="rol" label="Rol" value={profile.rol} />
           <Field name="prioridades" label="Prioridades (una por línea)" value={profile.prioridades.join("\n")} rows={4} />
           <Field name="usa" label="Herramientas que usa (una por línea)" value={profile.usa.join("\n")} rows={4} />
+          <Field name="aprendiendo" label="Aprendiendo (una por línea)" value={profile.aprendiendo.join("\n")} rows={3} />
+          <Field name="probadas" label="Probadas (una por línea)" value={profile.probadas.join("\n")} rows={3} />
           <Field name="descartadas" label="Descartadas (una por línea)" value={profile.descartadas.join("\n")} rows={3} />
           <Field name="problemas" label="Problemas a resolver (una por línea)" value={profile.problemas.join("\n")} rows={3} />
           <Field name="presupuesto" label="Presupuesto" value={profile.presupuesto} />

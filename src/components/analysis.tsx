@@ -13,6 +13,15 @@ export function VerdictBadge({ verdict }: { verdict: Analysis["veredicto"] }) {
   return <span className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold ${v.cls}`}>{v.label}</span>;
 }
 
+/** Lectura práctica del veredicto que ya existe. No añade una segunda puntuación. */
+export function practicalReading(verdict: Analysis["veredicto"], confidence: Analysis["confianza"]) {
+  if (verdict === "probar" && confidence === "alta") return "Implementar ahora, si la ficha encaja en tu stack.";
+  if (verdict === "probar") return "Experimentar: hace falta una prueba corta.";
+  if (verdict === "aprender") return "Aprender antes de incorporarlo.";
+  if (verdict === "vigilar") return "Mantener vigilado.";
+  return "Descartar por ahora.";
+}
+
 function List({ items }: { items: string[] }) {
   return (
     <ul className="list-disc space-y-0.5 pl-5">
@@ -41,6 +50,7 @@ export function AnalysisPanel({ a, model, createdAt, timeZone, compact = false }
     <div>
       <div className="flex flex-wrap items-center gap-2">
         <VerdictBadge verdict={a.veredicto} />
+        <span className="text-sm text-ink-2">{practicalReading(a.veredicto, a.confianza)}</span>
         <span className="text-xs text-ink-3">Confianza del análisis: {a.confianza}</span>
       </div>
       {!compact && (
