@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 export const NAV = [
   { href: "/", label: "Overview" },
@@ -54,26 +55,71 @@ export function SideNav({ planned, showAdmin }: { planned: string[]; showAdmin: 
   );
 }
 
-export function TopNav({ showAdmin }: { showAdmin: boolean }) {
+export function MobileNav({ planned, showAdmin }: { planned: string[]; showAdmin: boolean }) {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const links = [...NAV, ...secondary(showAdmin)];
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
+
   return (
-    <nav aria-label="Secciones" className="scrollbar-none -mx-4 overflow-x-auto px-4">
-      <ul className="flex gap-1 whitespace-nowrap">
-        {[...NAV, ...secondary(showAdmin)].map((n) => {
-          const active = isActive(pathname, n.href);
-          return (
-            <li key={n.href}>
-              <Link
-                href={n.href}
-                aria-current={active ? "page" : undefined}
-                className={`block rounded-lg px-3 py-2 text-sm ${active ? "bg-signal-soft font-semibold text-ink" : "text-ink-2"}`}
-              >
-                {n.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="menu-movil"
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink"
+      >
+        <svg viewBox="0 0 20 20" className="size-4 fill-current" aria-hidden>
+          {open ? (
+            <path d="M4.2 3.1 10 8.9l5.8-5.8 1.1 1.1L11.1 10l5.8 5.8-1.1 1.1L10 11.1l-5.8 5.8-1.1-1.1L8.9 10 3.1 4.2l1.1-1.1Z" />
+          ) : (
+            <path d="M2.5 4.5h15v1.8h-15V4.5Zm0 4.6h15v1.8h-15V9.1Zm0 4.6h15v1.8h-15v-1.8Z" />
+          )}
+        </svg>
+        {open ? "Cerrar" : "Menú"}
+      </button>
+      {open && (
+        <nav id="menu-movil" aria-label="Secciones" className="fixed inset-0 top-[4.5rem] z-30 overflow-y-auto bg-bg px-4 py-3">
+          <ul className="space-y-1">
+            {links.map((n) => {
+              const active = isActive(pathname, n.href);
+              const off = planned.includes(n.href);
+              return (
+                <li key={n.href}>
+                  <Link
+                    href={n.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex min-h-12 items-center justify-between rounded-xl px-4 text-base ${
+                      active ? "bg-signal-soft font-semibold text-ink" : "text-ink-2"
+                    }`}
+                  >
+                    <span>{n.label}</span>
+                    {off && <span className="text-xs text-ink-3">sin conectar</span>}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      )}
+    </>
   );
 }

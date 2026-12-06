@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Sans } from "next/font/google";
 import { Logo } from "@/components/logo";
-import { SideNav, TopNav } from "@/components/nav";
+import { MobileNav, SideNav } from "@/components/nav";
 import { ThemeToggle, THEME_SCRIPT } from "@/components/theme-toggle";
 import { getConfig } from "@/lib/config";
 import { AUTHOR, IS_STATIC } from "@/lib/mode";
@@ -78,12 +78,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </aside>
           <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-            <header className="sticky top-0 z-20 border-b border-line bg-bg/95 px-4 pb-2 pt-3 backdrop-blur supports-[backdrop-filter]:bg-bg/85 lg:hidden">
-              <div className="mb-2 flex items-center justify-between gap-3">
+            <header className="sticky top-0 z-40 border-b border-line bg-bg px-4 py-3 lg:hidden">
+              <div className="flex items-center justify-between gap-3">
                 <Logo />
-                <ThemeToggle />
+                <div className="flex items-center gap-2">
+                  <ThemeToggle />
+                  <MobileNav planned={planned} showAdmin={showAdmin} />
+                </div>
               </div>
-              <TopNav showAdmin={showAdmin} />
             </header>
             <main id="main" className="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
               {children}
