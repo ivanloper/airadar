@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Sans } from "next/font/google";
+import { SearchButton, SearchRoot } from "@/components/command-palette";
 import { Logo } from "@/components/logo";
 import { BottomNav, MobileNav, SideNav } from "@/components/nav";
 import { ThemeToggle, THEME_SCRIPT } from "@/components/theme-toggle";
 import { getConfig } from "@/lib/config";
+import { searchSignals } from "@/lib/datasets";
 import { AUTHOR, IS_STATIC } from "@/lib/mode";
+import { appContext } from "@/lib/server";
 import "./globals.css";
 
 const instrument = Instrument_Sans({
@@ -46,8 +49,10 @@ function Credits({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const config = getConfig();
+  const { db } = appContext();
+  const signals = !IS_STATIC && db ? await searchSignals(db) : null;
   const planned = [
     ...(config.X_BEARER_TOKEN ? [] : ["/x"]),
     ...(config.REDDIT_CLIENT_ID ? [] : ["/reddit"]),
@@ -68,9 +73,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             Modo demostración: los datos mostrados son de prueba y no reflejan señales reales.
           </div>
         )}
+        <SearchRoot signals={signals} planned={planned} showAdmin={showAdmin}>
         <div className="mx-auto flex max-w-[1440px]">
-          <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-8 overflow-y-auto border-r border-line px-4 py-6 lg:flex">
+          <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r border-line px-4 py-6 lg:flex">
             <Logo />
+            <SearchButton />
             <SideNav planned={planned} showAdmin={showAdmin} />
             <div className="mt-auto space-y-4">
               <ThemeToggle />
@@ -82,6 +89,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <div className="flex items-center justify-between gap-3">
                 <Logo />
                 <div className="flex items-center gap-2">
+                  <SearchButton compact />
                   <ThemeToggle />
                   <MobileNav planned={planned} showAdmin={showAdmin} />
                 </div>
@@ -96,6 +104,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </footer>
           </div>
         </div>
+        </SearchRoot>
       </body>
     </html>
   );

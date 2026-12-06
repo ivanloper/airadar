@@ -9,5 +9,7 @@ const env = {
   DATABASE_POOL_MAX: process.env.DATABASE_POOL_MAX ?? "2",
   MSYS_NO_PATHCONV: "1",
 };
+const index = spawnSync("npx", ["tsx", "scripts/write-search-index.ts"], { stdio: "inherit", env, shell: process.platform === "win32" });
+if ((index.status ?? 1) !== 0) process.exit(index.status ?? 1);
 const r = spawnSync("npx", ["next", "build"], { stdio: "inherit", env, shell: process.platform === "win32" });
 process.exit(r.status ?? 1);

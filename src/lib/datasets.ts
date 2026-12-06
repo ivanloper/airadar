@@ -9,6 +9,8 @@ import { parseAnalysis } from "@/pipeline/analyze";
 import { IS_STATIC } from "./mode";
 import type { RepoRow } from "./repo-filter";
 import { DEFAULT_WEIGHTS, type FactorKey } from "./scoring";
+import type { SearchSignal } from "./search";
+import { CATEGORIES, type Category } from "./taxonomy";
 import { truncate } from "./text";
 import { periodRange, PERIODS, type Period } from "./time";
 
@@ -380,6 +382,29 @@ export async function opportunityDataset(db: Db) {
   }));
 }
 export type OpportunityRow = Awaited<ReturnType<typeof opportunityDataset>>[number];
+
+/** Señales con ficha, las de mayor puntuación. `allowed` limita a las que existen en la web estática. */
+export async function searchSignals(db: Db, allowed?: Set<string>): Promise<SearchSignal[]> {
+  const rows = await db
+    .select({
+      slug: trends.slug,
+      title: trends.title,
+      cat: trends.category,
+      score: trends.score,
+    })
+    .from(trends)
+    .where(sql`${trends.status} <> 'archived'`)
+    .orderBy(desc(trends.score))
+    .limit(allowed ? 2000 : 300);
+  return rows
+    .filter((row) => !allowed || allowed.has(row.slug))
+    .slice(0, 300)
+    .map((row) => ({
+      slug: row.slug,
+      title: row.title,
+      hint: `${CATEGORIES[row.cat as Category] ?? "Otros"} · ${Math.round(row.score)}`,
+    }));
+}
 
 export async function publishedDataset(db: Db) {
   const rows = await db

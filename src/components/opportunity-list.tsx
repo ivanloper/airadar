@@ -11,7 +11,8 @@ import { formatNumber } from "@/lib/text";
 import { CategoryText, PlatformList, StageBadge, TrustBadge } from "./badges";
 import { VerdictBadge } from "./analysis";
 import { CompatRow } from "./compat-logos";
-import { SelectField } from "./fields";
+import { DebouncedInput, SelectField } from "./fields";
+import { matchesQuery } from "@/lib/search";
 import { breakdownFromArrays, ConfidenceText, ScoreMeter } from "./score-meter";
 import { useUrlState } from "./url-state";
 
@@ -31,14 +32,25 @@ export function OpportunityList({ rows }: { rows: OpportunityRow[] }) {
   const category = sp.get("category") ?? "";
   const stage = sp.get("stage") ?? "";
   const solid = sp.get("confidence") === "solid";
+  const q = sp.get("q") ?? "";
   const list = useMemo(
-    () => rows.filter((r) => (!category || r.cat === category) && (!stage || r.stage === stage) && (!solid || r.conf >= 0.55)),
-    [rows, category, stage, solid],
+    () =>
+      rows.filter(
+        (r) =>
+          (!category || r.cat === category) &&
+          (!stage || r.stage === stage) &&
+          (!solid || r.conf >= 0.55) &&
+          matchesQuery(q, r.title, r.summary, r.repoDesc ?? ""),
+      ),
+    [rows, category, stage, solid, q],
   );
 
   return (
     <>
       <div className="mb-5 grid grid-cols-1 gap-3 min-[400px]:grid-cols-3 sm:max-w-2xl">
+        <div className="min-[400px]:col-span-3">
+          <DebouncedInput label="Buscar" type="search" value={q} placeholder="título o resumen" onChange={(v) => set({ q: v })} />
+        </div>
         <SelectField label="Categoría" value={category} placeholder="Todas" onChange={(v) => set({ category: v })} options={Object.entries(CATEGORIES).map(([value, label]) => ({ value, label }))} />
         <SelectField label="Fase" value={stage} placeholder="Todas" onChange={(v) => set({ stage: v })} options={Object.entries(STAGES).map(([value, label]) => ({ value, label }))} />
         <SelectField label="Confianza" value={solid ? "solid" : ""} placeholder="Cualquiera" onChange={(v) => set({ confidence: v })} options={[{ value: "solid", label: "Solo ≥ 55%" }]} />
