@@ -6,7 +6,7 @@ type Mode = "system" | "light" | "dark";
 const KEY = "airadar-theme";
 
 /** Se ejecuta antes de pintar: aplica el tema guardado sin parpadeo. */
-export const THEME_SCRIPT = `try{var t=localStorage.getItem("${KEY}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}`;
+export const THEME_SCRIPT = `try{var t=localStorage.getItem("${KEY}");if(t==="light")document.documentElement.dataset.theme="light";else document.documentElement.dataset.theme="dark";}catch(e){document.documentElement.dataset.theme="dark";}`;
 
 const OPTIONS: { mode: Mode; label: string; icon: React.ReactNode }[] = [
   {
@@ -54,6 +54,7 @@ export function ThemeToggle() {
     try {
       const t = localStorage.getItem(KEY);
       if (t === "light" || t === "dark") setMode(t);
+      else setMode("dark");
     } catch {}
   }, []);
   return (

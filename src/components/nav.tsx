@@ -30,6 +30,13 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+const GROUPS = [
+  { label: "Inteligencia", hrefs: ["/", "/github", "/web", "/oportunidades"] },
+  { label: "Búsqueda", hrefs: ["/radar/seo", "/radar/geo", "/radar/marketing"] },
+  { label: "Laboratorio", hrefs: ["/laboratorio", "/radar/modelos", "/radar/agentes", "/radar/mcp"] },
+  { label: "Conocimiento", hrefs: ["/stack", "/radar/diseno", "/radar/infra", "/historico", "/fuentes"] },
+];
+
 export function SideNav({ planned, showAdmin }: { planned: string[]; showAdmin: boolean }) {
   const pathname = usePathname();
   const item = (n: { href: string; label: string }) => {
@@ -50,10 +57,47 @@ export function SideNav({ planned, showAdmin }: { planned: string[]; showAdmin: 
       </li>
     );
   };
+  const byHref = new Map(NAV.map((n) => [n.href, n]));
   return (
-    <nav aria-label="Secciones" className="space-y-6">
-      <ul className="space-y-0.5">{NAV.map(item)}</ul>
-      <ul className="space-y-0.5 border-t border-line pt-4">{secondary(showAdmin).map(item)}</ul>
+    <nav aria-label="Secciones" className="space-y-5">
+      {GROUPS.map((group) => (
+        <div key={group.label}>
+          <p className="mb-1 px-3 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{group.label}</p>
+          <ul className="space-y-0.5">{group.hrefs.map((href) => byHref.get(href)).filter((n) => n != null).map((n) => item(n))}</ul>
+        </div>
+      ))}
+      <ul className="space-y-0.5 border-t border-line pt-4">
+        {NAV.filter((n) => !GROUPS.some((g) => g.hrefs.includes(n.href))).map(item)}
+        {secondary(showAdmin).map(item)}
+      </ul>
+    </nav>
+  );
+}
+
+const BOTTOM = [
+  { href: "/", label: "Inicio" },
+  { href: "/oportunidades", label: "Radar" },
+  { href: "/laboratorio", label: "Lab" },
+  { href: "/radar/seo", label: "SEO" },
+  { href: "/stack", label: "Stack" },
+];
+
+export function BottomNav() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <ul className="grid grid-cols-5">
+        {BOTTOM.map((item) => {
+          const active = isActive(pathname, item.href);
+          return (
+            <li key={item.href}>
+              <Link href={item.href} aria-current={active ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center text-[11px] ${active ? "font-semibold text-signal" : "text-ink-3"}`}>
+                {item.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 }

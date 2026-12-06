@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Sans } from "next/font/google";
 import { Logo } from "@/components/logo";
-import { MobileNav, SideNav } from "@/components/nav";
+import { BottomNav, MobileNav, SideNav } from "@/components/nav";
 import { ThemeToggle, THEME_SCRIPT } from "@/components/theme-toggle";
 import { getConfig } from "@/lib/config";
 import { AUTHOR, IS_STATIC } from "@/lib/mode";
@@ -87,9 +87,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </div>
               </div>
             </header>
-            <main id="main" className="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+            <main id="main" className="flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-10 lg:py-10 lg:pb-10">
               {children}
             </main>
+            <BottomNav />
             <footer className="border-t border-line px-4 py-6 sm:px-6 lg:hidden">
               <Credits />
             </footer>

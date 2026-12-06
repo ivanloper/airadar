@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { OverviewView } from "@/components/overview-view";
+import { SignalMap } from "@/components/signal-map";
 import { RelTime } from "@/components/rel-time";
 import { NoDatabase } from "@/components/ui";
 import { guardDashboard } from "@/lib/auth";
@@ -18,9 +19,10 @@ export default async function OverviewPage() {
   return (
     <>
       <header className="mb-8 max-w-3xl">
-        <h1 className="display text-[2.6rem] font-semibold sm:text-6xl">El mejor open source para crear con IA</h1>
+        <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-signal">Signal intelligence</p>
+        <h1 className="display text-4xl font-semibold sm:text-5xl">Tu inteligencia, en movimiento.</h1>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-2 sm:text-lg">
-          Repositorios, herramientas y lanzamientos con evidencias y auditados contra la popularidad inflada.
+          La tecnología que importa. Las oportunidades que merecen tu atención, con evidencias y sin popularidad inflada.
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <Link href="/github" className="inline-flex h-11 items-center rounded-xl bg-signal px-5 text-sm font-semibold text-on-signal hover:opacity-90">
@@ -34,6 +36,7 @@ export default async function OverviewPage() {
           </span>
         </div>
       </header>
+      <SignalMap />
       <Suspense>
         <OverviewView data={data} timeZone={tz} generatedAt={now.toISOString()} />
       </Suspense>
