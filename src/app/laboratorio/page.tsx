@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { desc, eq, sql } from "drizzle-orm";
-import { updateExperiment, updateProfile } from "@/app/actions";
 import { NoDatabase, PageHeader, Section } from "@/components/ui";
 import { experiments, trendAnalyses, trends } from "@/db/schema";
-import { guardDashboard, isAdmin } from "@/lib/auth";
+import { guardDashboard } from "@/lib/auth";
 import { getSetting } from "@/lib/settings";
 import { DAILY_SETTING, DIGEST_SETTING, SATURDAY_SETTING, type StoredDigest } from "@/pipeline/digest";
 import { REPORT_SETTING, type StoredReport } from "@/pipeline/report";
@@ -23,7 +22,6 @@ export default async function LabPage() {
   await guardDashboard();
   const { db } = appContext();
   if (!db) return <NoDatabase />;
-  const admin = await isAdmin();
   const [profile, digest, daily, saturday, report, rows] = await Promise.all([
     loadProfile(db),
     getSetting<StoredDigest>(db, DIGEST_SETTING),
@@ -42,7 +40,7 @@ export default async function LabPage() {
     <>
       <PageHeader
         title="Laboratorio"
-        intro="Experimentos que merecen una prueba corta. Aquí no se ejecuta nada: se anota la hipótesis y, si hay panel de administración, la decisión."
+        intro="Experimentos que merecen una prueba corta. Aquí no se ejecuta nada. En el modo servidor, la decisión se anota en Revisión."
       />
       <div className="space-y-6">
         {report?.text && (
@@ -73,17 +71,6 @@ export default async function LabPage() {
             ))}
           </ul>
           <p className="mt-2 text-sm text-ink-3">{profile.presupuesto}</p>
-          {admin && (
-            <form action={updateProfile} className="mt-4 space-y-3 border-t border-line pt-4">
-              <ProfileField name="rol" label="Rol" value={profile.rol} />
-              <ProfileField name="prioridades" label="Prioridades (una por línea)" value={profile.prioridades.join("\n")} rows={4} />
-              <ProfileField name="usa" label="Herramientas que usa (una por línea)" value={profile.usa.join("\n")} rows={4} />
-              <ProfileField name="descartadas" label="Descartadas (una por línea)" value={profile.descartadas.join("\n")} rows={3} />
-              <ProfileField name="problemas" label="Problemas a resolver (una por línea)" value={profile.problemas.join("\n")} rows={3} />
-              <ProfileField name="presupuesto" label="Presupuesto" value={profile.presupuesto} />
-              <button className="rounded-md bg-ink px-3 py-1.5 text-sm font-medium text-bg">Guardar perfil</button>
-            </form>
-          )}
         </Section>
         <Section title={`Cola (${rows.length})`} id="cola">
           {rows.length ? (
@@ -104,26 +91,6 @@ export default async function LabPage() {
                     </div>
                     <p className="mt-1 text-sm leading-relaxed text-ink-2">{e.hypothesis}</p>
                     {e.note && <p className="mt-1 text-sm text-ink-3">{e.note}</p>}
-                    {admin && (
-                      <form action={updateExperiment} className="mt-2 flex flex-wrap items-end gap-2">
-                        <input type="hidden" name="trendId" value={e.trendId} />
-                        <label className="flex flex-col gap-1 text-xs text-ink-2">
-                          Estado
-                          <select name="status" defaultValue={status} className="h-8 rounded-md border border-line bg-bg px-2 text-sm text-ink">
-                            {Object.entries(EXPERIMENT_STATUSES).map(([value, label]) => (
-                              <option key={value} value={value}>
-                                {label}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label className="flex min-w-48 flex-1 flex-col gap-1 text-xs text-ink-2">
-                          Nota
-                          <input name="note" defaultValue={e.note} maxLength={500} className="h-8 rounded-md border border-line bg-bg px-2 text-sm text-ink" />
-                        </label>
-                        <button className="h-8 rounded-md border border-line px-3 text-sm hover:bg-surface-2">Guardar</button>
-                      </form>
-                    )}
                   </li>
                 );
               })}
@@ -136,15 +103,5 @@ export default async function LabPage() {
         </Section>
       </div>
     </>
-  );
-}
-
-function ProfileField({ name, label, value, rows }: { name: string; label: string; value: string; rows?: number }) {
-  const className = "rounded-md border border-line bg-bg px-2 py-1.5 text-sm text-ink";
-  return (
-    <label className="flex flex-col gap-1 text-xs text-ink-2">
-      {label}
-      {rows ? <textarea name={name} defaultValue={value} rows={rows} className={className} /> : <input name={name} defaultValue={value} className={className} />}
-    </label>
   );
 }

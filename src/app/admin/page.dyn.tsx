@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { asc, desc, eq } from "drizzle-orm";
 import { sources, trends } from "@/db/schema";
 import { logout, toggleSource } from "@/app/actions";
+import { LabDesk } from "@/components/lab-desk";
 import { StatusDot } from "@/components/badges";
 import { TrendRow } from "@/components/trend-row";
 import { Empty, NoDatabase, Notice, PageHeader, Section } from "@/components/ui";
@@ -95,6 +96,7 @@ export default async function AdminPage() {
             <Empty title="Todavía no hay publicaciones">Abre una tendencia y pulsa «Revisar y publicar».</Empty>
           )}
         </Section>
+        <LabDesk />
         <Section title="Fuentes" id="sources">
           <ul className="divide-y divide-line">
             {sourceList.map((s) => (

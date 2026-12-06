@@ -65,6 +65,7 @@ Cada cambio va en una rama, con commit y PR. Al fusionar con `main` se vuelve a 
 - **Activar conectores nuevos en la web publicada** (opcionales): secretos `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` y `YOUTUBE_API_KEY` en *Settings → Secrets and variables → Actions*. Sin ellos, Reddit y YouTube se omiten y el resto sigue igual.
 - **X**: la API de lectura es de pago; el conector sigue sin implementar.
 - **Conocido**:
+  - la web publicada es de solo lectura: el perfil y la cola se editan en Revisión, en el modo servidor;
   - la clasificación por palabras clave falla en algunos casos límite (la IA la complementa);
   - la auditoría de repositorios avanza unos 60–80 repos por ejecución;
   - el plan gratuito de Gemini limita las peticiones diarias por modelo.

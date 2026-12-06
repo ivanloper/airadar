@@ -83,10 +83,24 @@ export async function persistRepos(db: Db, repos: ValidRepo[], now: Date): Promi
         lastSeenAt: now,
       };
     });
+    // Dos ids de GitHub pueden compartir el nombre (un rename). El lote y la base solo pueden guardar uno.
+    const byName = new Map<string, (typeof rows)[number]>();
+    for (const row of rows) {
+      const prev = byName.get(row.fullName);
+      if (!prev || row.stars > prev.stars) byName.set(row.fullName, row);
+    }
+    const unique = [...byName.values()];
+    if (unique.length) {
+      await db.execute(sql`
+        update ${repositories}
+        set full_name = full_name || '~' || github_id::text
+        where full_name in (${sql.join(unique.map((row) => sql`${row.fullName}`), sql`, `)})
+          and github_id not in (${sql.join(unique.map((row) => sql`${row.githubId}`), sql`, `)})`);
+    }
 
     const upserted = await db
       .insert(repositories)
-      .values(rows)
+      .values(unique)
       .onConflictDoUpdate({
         target: repositories.githubId,
         set: {
