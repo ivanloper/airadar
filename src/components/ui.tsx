@@ -6,11 +6,11 @@ export function PageHeader({ title, intro, aside, help }: { title: string; intro
   return (
     <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="max-w-3xl">
-        <h1 className="display flex items-center gap-2 text-4xl font-semibold sm:text-5xl">
+        <h1 className="display flex items-center gap-2 text-3xl font-semibold sm:text-4xl">
           {title}
           {help}
         </h1>
-        {intro && <p className="mt-2 text-sm leading-relaxed text-ink-2 sm:text-base">{intro}</p>}
+        {intro && <p className="mt-3 max-w-2xl text-base leading-relaxed text-ink-2">{intro}</p>}
       </div>
       {aside && <div className="shrink-0">{aside}</div>}
     </header>
@@ -19,9 +19,9 @@ export function PageHeader({ title, intro, aside, help }: { title: string; intro
 
 export function Section({ title, children, action, id }: { title: string; children: ReactNode; action?: ReactNode; id?: string }) {
   return (
-    <section aria-labelledby={id} className="min-w-0 rounded-lg border border-line bg-surface p-4 sm:p-5">
+    <section aria-labelledby={id} className="min-w-0 border-t border-line pt-5">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id={id} className="text-base font-semibold">
+        <h2 id={id} className="text-lg font-semibold">
           {title}
         </h2>
         {action}

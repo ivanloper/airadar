@@ -14,6 +14,8 @@
   --signal: #4f6f12;
   --signal-soft: #eef6d4;
   --on-signal: #15191d;
+  --data: #0e7490;
+  --ai: #6d28d9;
   --amber: #9a5b00;
   --amber-fill: #e8a33d;
   --ok: #1d7a4b;
@@ -34,6 +36,8 @@
     --signal: #c6f36a;
     --signal-soft: #1c2412;
     --on-signal: #15191d;
+    --data: #71d7e8;
+    --ai: #a78bfa;
     --amber: #f2b655;
     --amber-fill: #f2b655;
     --ok: #4cc38a;
@@ -54,6 +58,8 @@
   --signal: #c6f36a;
   --signal-soft: #1c2412;
   --on-signal: #15191d;
+  --data: #71d7e8;
+  --ai: #a78bfa;
   --amber: #f2b655;
   --amber-fill: #f2b655;
   --ok: #4cc38a;
@@ -73,6 +79,9 @@
   --color-signal: var(--signal);
   --color-signal-soft: var(--signal-soft);
   --color-on-signal: var(--on-signal);
+  --color-data: var(--data);
+  --color-ai: var(--ai);
+  --font-mono: var(--font-ibm), ui-monospace, monospace;
   --color-amber: var(--amber);
   --color-amber-fill: var(--amber-fill);
   --color-ok: var(--ok);
@@ -86,7 +95,9 @@ html {
 }
 
 body {
-  background: var(--bg);
+  background:
+    radial-gradient(880px 360px at 8% -8%, color-mix(in srgb, var(--signal) 14%, transparent), transparent 70%),
+    var(--bg);
   color: var(--ink);
   font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
@@ -97,6 +108,14 @@ body {
   font-variant-numeric: tabular-nums;
   font-stretch: 78%;
   font-variation-settings: "wdth" 78;
+}
+
+.kicker {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--signal);
 }
 
 .display {
