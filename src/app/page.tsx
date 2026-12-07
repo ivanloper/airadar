@@ -19,7 +19,7 @@ export default async function OverviewPage() {
   return (
     <>
       <header className="mb-8 max-w-3xl">
-        <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-signal">Signal intelligence</p>
+        <p className="kicker mb-3">Signal intelligence</p>
         <h1 className="display text-4xl font-semibold sm:text-5xl">Tu inteligencia, en movimiento.</h1>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-2 sm:text-lg">
           La tecnología que importa. Las oportunidades que merecen tu atención, con evidencias y sin popularidad inflada.

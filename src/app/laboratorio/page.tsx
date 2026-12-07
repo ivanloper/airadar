@@ -39,6 +39,7 @@ export default async function LabPage() {
 
   return (
     <>
+      <p className="kicker mb-3">AI Radar Lab</p>
       <PageHeader
         title="Laboratorio"
         intro="Experimentos que merecen una prueba corta. Aquí no se ejecuta nada. En el modo servidor, la decisión se anota en Revisión."
@@ -82,10 +83,10 @@ export default async function LabPage() {
                 return (
                   <li key={e.trendId} className="border-b border-line pb-4 last:border-0 last:pb-0">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <Link href={`/t/${slug}`} className="font-semibold hover:text-signal">
+                      <Link href={`/t/${slug}`} className="text-base font-semibold hover:text-signal">
                         {title}
                       </Link>
-                      <span className="text-xs text-ink-3">
+                      <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">
                         {EXPERIMENT_STATUSES[status]}
                         {verdict ? ` · ${VERDICTS[verdict]}` : ""} · {Math.round(score)}
                       </span>

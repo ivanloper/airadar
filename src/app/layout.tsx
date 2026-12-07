@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Sans } from "next/font/google";
+import { IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import { SearchButton, SearchRoot } from "@/components/command-palette";
 import { Logo } from "@/components/logo";
-import { BottomNav, MobileNav, SideNav } from "@/components/nav";
+import { BottomNav, MenuState, MobileNav, SideNav } from "@/components/nav";
 import { ThemeToggle, THEME_SCRIPT } from "@/components/theme-toggle";
 import { getConfig } from "@/lib/config";
 import { searchSignals } from "@/lib/datasets";
@@ -14,6 +15,13 @@ const instrument = Instrument_Sans({
   subsets: ["latin", "latin-ext"],
   axes: ["wdth"],
   variable: "--font-instrument",
+  display: "swap",
+});
+
+const ibm = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-ibm",
   display: "swap",
 });
 
@@ -60,7 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   ];
   const showAdmin = !IS_STATIC;
   return (
-    <html lang="es" className={instrument.variable} suppressHydrationWarning>
+    <html lang="es" className={`${instrument.variable} ${ibm.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
@@ -74,7 +82,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         )}
         <SearchRoot signals={signals} planned={planned} showAdmin={showAdmin}>
-        <div className="mx-auto flex max-w-[1440px]">
+        <MenuState>
+        <div className="mx-auto flex max-w-[1600px]">
           <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r border-line px-4 py-6 lg:flex">
             <Logo />
             <SearchButton />
@@ -85,7 +94,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
           </aside>
           <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-            <header className="sticky top-0 z-40 border-b border-line bg-bg px-4 py-3 lg:hidden">
+            <div className="sticky top-0 z-30 hidden h-16 items-center justify-between gap-4 border-b border-line bg-bg/80 px-10 backdrop-blur lg:flex">
+              <Breadcrumbs />
+              <SearchButton compact />
+            </div>
+            <header className="sticky top-0 z-40 border-b border-line bg-bg/90 px-4 py-3 backdrop-blur lg:hidden">
               <div className="flex items-center justify-between gap-3">
                 <Logo />
                 <div className="flex items-center gap-2">
@@ -104,6 +117,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </footer>
           </div>
         </div>
+        </MenuState>
         </SearchRoot>
       </body>
     </html>

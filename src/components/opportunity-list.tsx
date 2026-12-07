@@ -61,14 +61,15 @@ export function OpportunityList({ rows }: { rows: OpportunityRow[] }) {
             const h = CATEGORY_HYPOTHESES[(t.cat in CATEGORY_HYPOTHESES ? t.cat : "other") as Category];
             const vel = velocityText(t.velocity, t.velocityBasis, t.velocityNote);
             return (
-              <li key={t.slug} className="rounded-xl border border-line bg-surface">
+              <li key={t.slug} className="rounded-2xl border border-line bg-surface transition-colors hover:border-signal/50">
                 <details className="group">
                   <summary className="cursor-pointer list-none p-3.5 sm:p-4 [&::-webkit-details-marker]:hidden">
                     <div className="flex items-start gap-3">
                       <span className="num display w-6 shrink-0 text-2xl text-ink-3">{i + 1}</span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
-                          <span className="block break-words font-semibold leading-snug">{t.title}</span>
+                          <span className="block break-words text-base font-semibold leading-snug">{t.title}</span>
+                          {t.summary && <span className="mt-1 block line-clamp-2 text-sm font-normal leading-relaxed text-ink-2">{t.summary}</span>}
                           <svg viewBox="0 0 20 20" className="mt-0.5 size-5 shrink-0 fill-current text-ink-3 transition-transform group-open:rotate-180" aria-hidden>
                             <path d="m5 7 5 6 5-6H5Z" />
                           </svg>

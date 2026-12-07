@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import type { overviewDataset } from "@/lib/datasets";
+import { STAGES, type Stage } from "@/lib/scoring";
 import { CATEGORIES } from "@/lib/taxonomy";
 import { formatNumber } from "@/lib/text";
 import { isPeriod, PERIOD_LABELS, PERIODS, type Period } from "@/lib/time";
-import { PLATFORM_LABELS, StatusDot } from "./badges";
+import { PLATFORM_LABELS, StatusDot, StageBadge } from "./badges";
 import { DayBars, Distribution } from "./charts";
 import { GrowthHelp, ScoreHelp } from "./help";
 import { InfoTip } from "./info-tip";
@@ -32,8 +33,46 @@ export function OverviewView({ data, timeZone, generatedAt }: { data: Data; time
   );
   const errors = data.connectors.filter((c) => c.enabled && c.status === "error");
 
+  const briefing = current.top.slice(0, 3);
+  const focus = briefing[0];
+
   return (
     <>
+      <section aria-labelledby="brief-h" className="mb-8">
+        <h2 id="brief-h" className="kicker">
+          Briefing
+        </h2>
+        {focus && (
+          <p className="mt-3 max-w-2xl text-lg leading-snug">
+            Ahora: <Link href={`/t/${focus.slug}`} className="font-semibold hover:text-signal">{focus.title}</Link>
+            {focus.stage in STAGES && <span className="text-ink-2"> · {STAGES[focus.stage as Stage]}</span>}
+          </p>
+        )}
+        {briefing.length ? (
+          <ol className="mt-4 divide-y divide-line border-y border-line">
+            {briefing.map((item) => (
+              <li key={item.slug} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+                <div className="min-w-0">
+                  <Link href={`/t/${item.slug}`} className="text-base font-semibold hover:text-signal">
+                    {item.title}
+                  </Link>
+                  {item.summary && <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-ink-2">{item.summary}</p>}
+                  <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-3">
+                    <StageBadge stage={item.stage} />
+                    <span>{CATEGORIES[(item.cat in CATEGORIES ? item.cat : "other") as keyof typeof CATEGORIES]}</span>
+                    <RelTime date={item.last} />
+                  </p>
+                </div>
+                <Link href={`/t/${item.slug}`} className="text-sm font-semibold text-signal">
+                  Investigar
+                </Link>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-3 text-sm text-ink-2">Todavía no hay señales en este periodo.</p>
+        )}
+      </section>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div role="radiogroup" aria-label="Periodo" className="inline-flex w-full rounded-xl border border-line bg-surface p-1 sm:w-auto">
           {PERIODS.map((x) => (
